@@ -122,6 +122,10 @@ export interface GalleryDiscovery {
 export interface GallerySubmissionOptions {
   categories: GalleryClassificationNode[];
   facets: GalleryFacet[];
+  guestSubmissionsEnabled: boolean;
+  memberSubmissionsEnabled: boolean;
+  guestSubmissionHourlyLimit: number;
+  memberSubmissionDailyLimit: number;
 }
 
 export interface GalleryClassificationNode {

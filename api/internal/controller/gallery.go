@@ -6,6 +6,7 @@ import (
 
 	v1 "github.com/yueli-official/gallery/api/api/v1"
 	galleryservice "github.com/yueli-official/gallery/api/internal/gallery"
+	"github.com/yueli-official/gallery/api/internal/galleryabuse"
 	"github.com/yueli-official/gallery/api/internal/model"
 )
 
@@ -38,7 +39,13 @@ func (c *Public) GetSubmissionOptions(ctx context.Context, _ *v1.GetSubmissionOp
 	if err != nil {
 		return nil, err
 	}
-	return &v1.GetSubmissionOptionsRes{Categories: value.Categories, Facets: value.Facets}, nil
+	return &v1.GetSubmissionOptionsRes{
+		Categories: value.Categories, Facets: value.Facets,
+		GuestSubmissionsEnabled:    guestSubmissionsEnabled(),
+		MemberSubmissionsEnabled:   memberSubmissionsEnabled(),
+		GuestSubmissionHourlyLimit: galleryabuse.GuestSubmissionHourlyLimit,
+		MemberSubmissionDailyLimit: galleryabuse.MemberSubmissionDailyLimit,
+	}, nil
 }
 
 func (c *Public) ListImages(ctx context.Context, req *v1.ListImagesReq) (*v1.ListImagesRes, error) {

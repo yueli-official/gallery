@@ -252,7 +252,7 @@ const { data: options } = await useFetch<GallerySubmissionOptions>(
   "/api/gallery/submission-options",
   {
     server: false,
-    default: () => ({ categories: [], facets: [] }),
+    default: () => ({ categories: [], facets: [], guestSubmissionsEnabled: false, memberSubmissionsEnabled: false, guestSubmissionHourlyLimit: 0, memberSubmissionDailyLimit: 0 }),
   },
 );
 const categoryOptions = computed(() => [

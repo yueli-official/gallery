@@ -193,34 +193,12 @@ func (*Authorization) ActivateAuthorizationPolicy(
 	return &v1.ActivateAuthorizationPolicyRes{Policy: authorizationPolicyView(revision)}, nil
 }
 
-func (*Authorization) ListRequestableRoles(
-	ctx context.Context,
-	_ *v1.ListRequestableRolesReq,
-) (*v1.ListRequestableRolesRes, error) {
-	service := authorizationService(ctx)
-	roles, err := service.Runtime().ListRequestableRoles(ctx, authorization.RequestableRoleQuery{
-		Subject: service.Subject(ctx), ScopeID: galleryauthz.RootScopeID,
-	})
-	if err != nil {
-		return nil, mapAuthorizationError(err)
-	}
-	return &v1.ListRequestableRolesRes{Items: authorizationRoleViews(roles)}, nil
+func (*Authorization) ListRequestableRoles(context.Context, *v1.ListRequestableRolesReq) (*v1.ListRequestableRolesRes, error) {
+	return nil, galleryerr.Forbidden()
 }
 
-func (*Authorization) ApplyForRole(
-	ctx context.Context,
-	req *v1.ApplyForRoleReq,
-) (*v1.ApplyForRoleRes, error) {
-	service := authorizationService(ctx)
-	application, err := service.Runtime().Apply(ctx, authorization.ApplyCommand{
-		Actor: service.Subject(ctx), Role: authorization.RoleKey(req.Role),
-		ScopeID: galleryauthz.RootScopeID, Reason: req.Reason,
-	})
-	if err != nil {
-		return nil, mapAuthorizationError(err)
-	}
-	writeSuccess(ctx, 201, "")
-	return &v1.ApplyForRoleRes{Application: authorizationApplicationView(application)}, nil
+func (*Authorization) ApplyForRole(context.Context, *v1.ApplyForRoleReq) (*v1.ApplyForRoleRes, error) {
+	return nil, galleryerr.Forbidden()
 }
 
 func (*Authorization) ListMyApplications(

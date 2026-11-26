@@ -31,8 +31,12 @@ type GetSubmissionOptionsReq struct {
 	g.Meta `path:"/api/v1/gallery/submission-options" method:"GET" tags:"Gallery submissions" summary:"Get active classification choices for a submission"`
 }
 type GetSubmissionOptionsRes struct {
-	Categories []model.ClassificationNode  `json:"categories"`
-	Facets     []model.ClassificationFacet `json:"facets"`
+	Categories                 []model.ClassificationNode  `json:"categories"`
+	Facets                     []model.ClassificationFacet `json:"facets"`
+	GuestSubmissionsEnabled    bool                        `json:"guestSubmissionsEnabled"`
+	MemberSubmissionsEnabled   bool                        `json:"memberSubmissionsEnabled"`
+	GuestSubmissionHourlyLimit int                         `json:"guestSubmissionHourlyLimit"`
+	MemberSubmissionDailyLimit int                         `json:"memberSubmissionDailyLimit"`
 }
 
 type ListImagesReq struct {

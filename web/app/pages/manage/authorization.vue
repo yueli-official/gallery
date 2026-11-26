@@ -444,7 +444,7 @@ function revokeGrant(grant: GrantView) {
               注册用户自动成为内容运营者
             </h3>
             <p class="mt-1 max-w-2xl text-xs leading-5 text-muted">
-              关闭后，新用户需要申请或由管理员直接授权。
+              内容运营权限可由管理员直接授予。图片投稿仍走内容审核。
             </p>
           </div>
           <USwitch

@@ -9,10 +9,12 @@ import (
 )
 
 const (
-	ActionGuestSubmission  abuse.ActionKey = "gallery.submission.create.guest"
-	ActionMemberSubmission abuse.ActionKey = "gallery.submission.create.member"
-	ActionGuestComment     abuse.ActionKey = "gallery.comment.create.guest"
-	ActionMemberComment    abuse.ActionKey = "gallery.comment.create.member"
+	ActionGuestSubmission      abuse.ActionKey = "gallery.submission.create.guest"
+	ActionMemberSubmission     abuse.ActionKey = "gallery.submission.create.member"
+	ActionGuestComment         abuse.ActionKey = "gallery.comment.create.guest"
+	ActionMemberComment        abuse.ActionKey = "gallery.comment.create.member"
+	GuestSubmissionHourlyLimit                 = 5
+	MemberSubmissionDailyLimit                 = 20
 )
 
 type Policy struct {
@@ -22,7 +24,7 @@ type Policy struct {
 func Definition(policy Policy) abuse.Definition {
 	guestChallengeAt := int64(0)
 	if policy.Challenge != nil {
-		guestChallengeAt = 5
+		guestChallengeAt = GuestSubmissionHourlyLimit
 	}
 	return abuse.Definition{
 		Version:  2,
@@ -43,7 +45,7 @@ func Definition(policy Policy) abuse.Definition {
 					{
 						ID:          "gallery.submission.guest.actor",
 						Slot:        abuse.SlotActor,
-						Algorithm:   abuse.SlidingWindow(5, time.Hour),
+						Algorithm:   abuse.SlidingWindow(GuestSubmissionHourlyLimit, time.Hour),
 						ChallengeAt: guestChallengeAt,
 					},
 				},
@@ -64,7 +66,7 @@ func Definition(policy Policy) abuse.Definition {
 					{
 						ID:        "gallery.submission.member.actor",
 						Slot:      abuse.SlotActor,
-						Algorithm: abuse.SlidingWindow(20, 24*time.Hour),
+						Algorithm: abuse.SlidingWindow(MemberSubmissionDailyLimit, 24*time.Hour),
 					},
 				},
 			},

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"os"
 	"strings"
 
 	"github.com/gogf/gf/v2/net/ghttp"
@@ -19,10 +20,26 @@ type Workflow struct{ service *galleryservice.Service }
 
 func NewWorkflow(service *galleryservice.Service) *Workflow { return &Workflow{service: service} }
 
+func guestSubmissionsEnabled() bool { return os.Getenv("GALLERY_GUEST_SUBMISSIONS_ENABLED") == "true" }
+
+func memberSubmissionsEnabled() bool {
+	return os.Getenv("GALLERY_MEMBER_SUBMISSIONS_ENABLED") == "true"
+}
+
 func (c *Workflow) CreateSubmission(ctx context.Context, req *v1.CreateSubmissionReq) (*v1.CreateSubmissionRes, error) {
 	subject, err := requiredSubject(ctx)
 	if err != nil {
 		return nil, err
+	}
+	switch subject.Kind {
+	case "guest":
+		if !guestSubmissionsEnabled() {
+			return nil, galleryerr.Forbidden()
+		}
+	case "user":
+		if !isAdmin(ctx) && !memberSubmissionsEnabled() {
+			return nil, galleryerr.Forbidden()
+		}
 	}
 	attemptID := strings.TrimSpace(req.AbuseAttemptID)
 	if attemptID == "" {

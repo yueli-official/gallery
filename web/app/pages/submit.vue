@@ -9,9 +9,14 @@ import { galleryDraftKey } from "~/utils/clientId";
 type QueueStatus = "ready" | "uploading" | "submitting" | "completed" | "duplicate" | "failed";
 interface QueueItem extends GallerySubmissionEditor { id:string; file:File; previewUrl:string; customized:boolean; status:QueueStatus;progress:number;error:string;assetId:string;submission?:GallerySubmission }
 const { loggedIn, login } = useAuth();
+const { isAdministrator } = useGalleryMe();
 const { call } = useGalleryApi();
 const { upload,draft } = useGalleryAssetUpload('gallery-submission-queue');
 const { data: options, error: optionsError, refresh: refreshOptions } = await useFetch<GallerySubmissionOptions>("/api/gallery/submission-options");
+const submissionsOpen = computed(() => Boolean(options.value && (loggedIn.value
+  ? isAdministrator.value || options.value.memberSubmissionsEnabled
+  : options.value.guestSubmissionsEnabled)));
+const batchLimit = computed(() => loggedIn.value ? GALLERY_UPLOAD_BATCH_LIMIT : Math.min(GALLERY_UPLOAD_BATCH_LIMIT, options.value?.guestSubmissionHourlyLimit ?? 0));
 const queue = ref<QueueItem[]>([]);
 const defaults = ref<GallerySubmissionEditor>({ title:"",description:"",sourceUrl:"",primaryCategoryId:"",sceneValueIds:[],tags:"",facetValues:{} });
 const editingId = ref("");
@@ -28,8 +33,8 @@ function valid(item:QueueItem){return Boolean(item.title.trim() && item.primaryC
 const validMetadata = computed(() => queue.value.filter(item=>!terminal(item)).every(valid));
 async function addFiles(files:File[]) {
  if(running.value)return;errors.value=[];
- const capacity=GALLERY_UPLOAD_BATCH_LIMIT-queue.value.length;
- if(files.length>capacity)errors.value.push(`每批最多 ${GALLERY_UPLOAD_BATCH_LIMIT} 张，本次只加入前 ${Math.max(0,capacity)} 张。`);
+ const capacity=batchLimit.value-queue.value.length;
+ if(files.length>capacity)errors.value.push(`每批最多 ${batchLimit.value} 张，本次只加入前 ${Math.max(0,capacity)} 张。`);
  for(const file of files.slice(0,Math.max(0,capacity))) {
   if(queue.value.some(item=>item.file.name===file.name&&item.file.size===file.size&&item.file.lastModified===file.lastModified))continue;
   const failure=galleryUploadFileError(file)||await galleryUploadAnimationError(file);
@@ -44,7 +49,7 @@ function removeItem(id:string){const index=queue.value.findIndex(item=>item.id==
 function applyDefaults(){for(const item of queue.value){if(terminal(item))continue;applyGallerySubmissionDefaults(item,defaults.value);item.facetValues=JSON.parse(JSON.stringify(defaults.value.facetValues));}batch.value=false;}
 function body(item:QueueItem){const title=item.title.trim();return {assetId:item.assetId,title,description:item.description.trim(),sourceUrl:item.sourceUrl.trim(),altText:title,categoryIds:[item.primaryCategoryId],primaryCategoryId:item.primaryCategoryId,tags:item.tags.split(/[,，]/).map(value=>value.trim()).filter(Boolean),facets:(options.value?.facets||[]).map(group=>({facetId:group.id,valueIds:group.slug==='scene'?item.sceneValueIds:item.facetValues[group.id]||[]})).filter(group=>group.valueIds.length)};}
 async function run(status:'ready'|'failed'){
- if(running.value||!validMetadata.value)return;running.value=true;
+ if(running.value||!validMetadata.value||!submissionsOpen.value)return;running.value=true;
  try {for(const item of queue.value.filter(item=>item.status===status)){
   item.error="";
   try {
@@ -60,10 +65,14 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
  <div class="submission-page">
   <header class="submission-heading"><h1>投稿图片</h1></header>
   <UAlert v-if="optionsError" color="error" title="分类选项加载失败" class="mb-4"><template #actions><UButton label="重试" @click="refreshOptions()" /></template></UAlert>
+  <UAlert v-else-if="options && !submissionsOpen" color="neutral" variant="soft"
+    :title="loggedIn ? '暂未开放图片投稿' : '暂未开放游客投稿'"
+    :actions="!loggedIn && options.memberSubmissionsEnabled ? [{ label: '登录', onClick: () => { void login() } }] : []" />
+  <template v-if="submissionsOpen">
   <AssetDraftNotice :expires-at="draft.expiresAt.value" :reset-required="draft.resetRequired.value" :disabled="running" @restart="draft.restart" />
   <div class="submission-workspace">
    <section class="submission-queue">
-    <div class="submission-drop" @dragover.prevent @drop.prevent="drop"><UIcon name="i-tabler-photo-plus" /><div><p>可拖入图片</p><small>{{ GALLERY_UPLOAD_FORMAT_LABEL }} · 每批最多 {{ GALLERY_UPLOAD_BATCH_LIMIT }} 张 · 单张不超过 20 MiB</small></div><UButton label="选择图片" icon="i-tabler-folder-open" variant="outline" :disabled="running||queue.length>=GALLERY_UPLOAD_BATCH_LIMIT" @click="fileInput?.click()" /><input ref="fileInput" type="file" multiple :accept="GALLERY_UPLOAD_ACCEPT" :disabled="running" class="sr-only" aria-label="选择投稿图片" @change="chooseFiles" /></div>
+    <div class="submission-drop" @dragover.prevent @drop.prevent="drop"><UIcon name="i-tabler-photo-plus" /><div><p>可拖入图片</p><small>{{ GALLERY_UPLOAD_FORMAT_LABEL }} · 每批最多 {{ batchLimit }} 张 · 单张不超过 20 MiB<span v-if="!loggedIn"> · 每小时最多 {{ options?.guestSubmissionHourlyLimit }} 张</span><span v-else-if="!isAdministrator"> · 每 24 小时最多 {{ options?.memberSubmissionDailyLimit }} 张</span></small></div><UButton label="选择图片" icon="i-tabler-folder-open" variant="outline" :disabled="running||queue.length>=batchLimit" @click="fileInput?.click()" /><input ref="fileInput" type="file" multiple :accept="GALLERY_UPLOAD_ACCEPT" :disabled="running" class="sr-only" aria-label="选择投稿图片" @change="chooseFiles" /></div>
     <UAlert v-if="errors.length" color="warning" title="部分文件没有加入" class="mt-4"><template #description><ul><li v-for="message in errors" :key="message">{{ message }}</li></ul></template></UAlert>
     <div v-if="queue.length" class="submission-queue-heading"><h2>文件队列 <span>· {{ queue.length }} 张</span></h2><UButton label="批量设置" icon="i-tabler-adjustments-horizontal" color="neutral" variant="outline" size="sm" :disabled="running||!queue.length" @click="void (batch = true)" /></div>
     <div v-if="queue.length" class="submission-cards"><article v-for="item in queue" :key="item.id" :class="{editing:editingId===item.id&&!batch}" class="submission-card"><button type="button" class="submission-card-select" :aria-label="`编辑图片：${item.title}`" @click="editingId=item.id;batch=false"><img :src="item.previewUrl" :alt="item.title" /><div class="submission-card-copy"><h3>{{ item.title }}</h3><p>{{ statusLabels[item.status] }}<span v-if="item.status==='uploading'"> · {{ item.progress }}%</span></p></div></button><UButton icon="i-tabler-x" color="neutral" variant="ghost" :ui="{ base: 'size-8 justify-center p-0' }" :aria-label="`移除文件：${item.file.name}`" :disabled="running" class="submission-remove" @click="removeItem(item.id)" /><p v-if="item.error" class="submission-error" role="alert">{{ item.error }}</p></article></div>
@@ -71,6 +80,7 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
    <aside v-if="queue.length" class="submission-inspector"><div class="submission-inspector-heading"><h2>{{ batch ? '批量设置' : '图片信息' }}</h2><UButton v-if="batch" label="返回逐张编辑" color="neutral" variant="ghost" size="xs" @click="void (batch=false)" /><span v-else-if="focused">{{ queue.indexOf(focused)+1 }} / {{ queue.length }}</span></div><p v-if="batch" class="submission-help">批量设置会覆盖待提交图片的对应字段。</p><GallerySubmissionFields v-if="batch" v-model="defaults" :options="options" :disabled="running" batch /><GallerySubmissionFields v-else-if="focused" v-model="focusedModel" :options="options" :disabled="running||terminal(focused)" /><UButton v-if="batch" label="应用到待提交图片" variant="outline" block class="mt-4" :disabled="running" @click="applyDefaults" /></aside>
   </div>
   <footer class="submission-footer"><div><p v-if="counts.completed">{{ counts.completed }} 张已提交<span v-if="counts.failed">，{{ counts.failed }} 张可重试</span></p><NuxtLink v-if="counts.completed" to="/submissions" class="text-xs text-primary hover:underline">查看我的投稿</NuxtLink><small v-if="queue.length&&!validMetadata">请为待提交图片填写标题、分类和必填维度。</small><small v-else-if="!loggedIn && queue.length">游客投稿可在此浏览器管理。<button type="button" class="underline" @click="void login()">登录并关联投稿</button></small></div><div class="submission-submit-actions"><UButton v-if="counts.failed" label="重试失败项目" color="neutral" variant="outline" :loading="running" :disabled="!validMetadata" @click="run('failed')" /><UButton :label="running ? '正在提交' : counts.ready ? `提交 ${counts.ready} 张` : '提交'" icon="i-tabler-upload" :loading="running" :disabled="!counts.ready||!validMetadata||Boolean(optionsError)" @click="run('ready')" /></div></footer>
+  </template>
  </div>
 </template>
 <style scoped>
