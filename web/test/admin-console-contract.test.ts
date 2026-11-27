@@ -29,10 +29,12 @@ const proposalPanel = source(
 const nuxtConfig = source("../nuxt.config.ts");
 
 describe("Gallery management console contract", () => {
-  it("uses the shared console language and a real traffic dashboard", () => {
+  it("uses the shared console language and a Gallery operations dashboard", () => {
     expect(layout).toContain('label: "控制台"');
     expect(layout).not.toContain('label: "今日"');
     expect(dashboard).toContain("DashboardTrendChart");
+    expect(dashboard).toContain("收藏趋势");
+    expect(dashboard).not.toContain("浏览趋势");
     expect(dashboard).toContain('"/admin/overview"');
     expect(dashboard).not.toContain("今日运营");
     expect(dashboard).not.toContain("需要你处理");
