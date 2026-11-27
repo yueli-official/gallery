@@ -200,6 +200,10 @@ type fakeStore struct {
 	adminOverviewDays        int
 }
 
+func (f *fakeStore) ConsumeSubmissionQuota(context.Context, string, int) (bool, error) {
+	return true, nil
+}
+
 func (f *fakeStore) SavedFilters(context.Context, string) ([]model.SavedFilter, error) {
 	return []model.SavedFilter{}, nil
 }
@@ -213,6 +217,12 @@ func (port *submissionProcessingAssetPort) SignOriginal(context.Context, string)
 
 func (f *fakeStore) SiteSettings(context.Context) (*model.SiteSettings, error) {
 	return f.settings, nil
+}
+func (f *fakeStore) SubmissionPolicy(context.Context) (model.SubmissionPolicy, error) {
+	if f.settings == nil {
+		return model.SubmissionPolicy{Mode: "admin", GuestDailyLimit: 1, UserDailyLimit: 3, AdminDailyLimit: 9999}, nil
+	}
+	return f.settings.SubmissionPolicy, nil
 }
 func (f *fakeStore) UpdateSiteSettings(_ context.Context, input model.SiteSettingsUpdateInput) (*model.SiteSettings, error) {
 	f.settingsUpdateSeen = input

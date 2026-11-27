@@ -2119,6 +2119,10 @@
       },
       "github.com.yueli-official.gallery.api.api.v1.GetSubmissionOptionsRes": {
         "properties": {
+          "adminSubmissionDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
           "categories": {
             "format": "[]model.ClassificationNode",
             "items": {
@@ -2134,6 +2138,26 @@
               "description": ""
             },
             "type": "array"
+          },
+          "guestSubmissionDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "guestSubmissionHourlyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "guestSubmissionsEnabled": {
+            "format": "bool",
+            "type": "boolean"
+          },
+          "memberSubmissionDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "memberSubmissionsEnabled": {
+            "format": "bool",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -3552,6 +3576,10 @@
           "searchPlaceholder": {
             "format": "string",
             "type": "string"
+          },
+          "submissionPolicy": {
+            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.SubmissionPolicy",
+            "description": ""
           },
           "title": {
             "format": "string",
@@ -5441,6 +5469,10 @@
             "format": "string",
             "type": "string"
           },
+          "submissionPolicy": {
+            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.SubmissionPolicy",
+            "description": ""
+          },
           "title": {
             "format": "string",
             "type": "string"
@@ -5562,6 +5594,27 @@
           "updatedAt": {
             "format": "*gtime.Time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "github.com.yueli-official.gallery.api.internal.model.SubmissionPolicy": {
+        "properties": {
+          "adminDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "guestDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "mode": {
+            "format": "string",
+            "type": "string"
+          },
+          "userDailyLimit": {
+            "format": "int",
+            "type": "integer"
           }
         },
         "type": "object"

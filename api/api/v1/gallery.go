@@ -36,7 +36,9 @@ type GetSubmissionOptionsRes struct {
 	GuestSubmissionsEnabled    bool                        `json:"guestSubmissionsEnabled"`
 	MemberSubmissionsEnabled   bool                        `json:"memberSubmissionsEnabled"`
 	GuestSubmissionHourlyLimit int                         `json:"guestSubmissionHourlyLimit"`
+	GuestSubmissionDailyLimit  int                         `json:"guestSubmissionDailyLimit"`
 	MemberSubmissionDailyLimit int                         `json:"memberSubmissionDailyLimit"`
+	AdminSubmissionDailyLimit  int                         `json:"adminSubmissionDailyLimit"`
 }
 
 type ListImagesReq struct {

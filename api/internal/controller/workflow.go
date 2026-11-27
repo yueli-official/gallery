@@ -2,7 +2,6 @@ package controller
 
 import (
 	"context"
-	"os"
 	"strings"
 
 	"github.com/gogf/gf/v2/net/ghttp"
@@ -20,26 +19,25 @@ type Workflow struct{ service *galleryservice.Service }
 
 func NewWorkflow(service *galleryservice.Service) *Workflow { return &Workflow{service: service} }
 
-func guestSubmissionsEnabled() bool { return os.Getenv("GALLERY_GUEST_SUBMISSIONS_ENABLED") == "true" }
-
-func memberSubmissionsEnabled() bool {
-	return os.Getenv("GALLERY_MEMBER_SUBMISSIONS_ENABLED") == "true"
-}
-
 func (c *Workflow) CreateSubmission(ctx context.Context, req *v1.CreateSubmissionReq) (*v1.CreateSubmissionRes, error) {
 	subject, err := requiredSubject(ctx)
 	if err != nil {
 		return nil, err
 	}
-	switch subject.Kind {
-	case "guest":
-		if !guestSubmissionsEnabled() {
-			return nil, galleryerr.Forbidden()
+	var administrator bool
+	if subject.Kind == "user" {
+		administrator, err = authorizationService(ctx).SubmissionAdministrator(ctx)
+		if err != nil {
+			return nil, galleryerr.AuthorizationUnavailable()
 		}
-	case "user":
-		if !isAdmin(ctx) && !memberSubmissionsEnabled() {
-			return nil, galleryerr.Forbidden()
-		}
+	}
+	policy, err := c.service.SubmissionPolicy(ctx)
+	if err != nil {
+		return nil, err
+	}
+	dailyLimit := policy.DailyLimit(subject.Kind, administrator)
+	if dailyLimit == 0 {
+		return nil, galleryerr.Forbidden()
 	}
 	attemptID := strings.TrimSpace(req.AbuseAttemptID)
 	if attemptID == "" {
@@ -66,6 +64,13 @@ func (c *Workflow) CreateSubmission(ctx context.Context, req *v1.CreateSubmissio
 	case abuse.DispositionChallenge:
 		return nil, galleryerr.ChallengeRequired(attemptID)
 	default:
+		return nil, galleryerr.RateLimited()
+	}
+	allowed, err := c.service.ConsumeSubmissionQuota(ctx, subject, dailyLimit)
+	if err != nil {
+		return nil, galleryerr.AbuseUnavailable()
+	}
+	if !allowed {
 		return nil, galleryerr.RateLimited()
 	}
 	value, err := c.service.Submit(ctx, subject, req.SubmissionInput)

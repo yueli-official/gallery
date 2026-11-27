@@ -8,6 +8,14 @@ export interface GallerySite {
   randomBatchSize: number;
   randomCandidateSize: number;
   homeSections: GalleryHomeSection[];
+  submissionPolicy: GallerySubmissionPolicy;
+}
+
+export interface GallerySubmissionPolicy {
+  mode: "guest" | "user" | "admin";
+  guestDailyLimit: number;
+  userDailyLimit: number;
+  adminDailyLimit: number;
 }
 
 export type GalleryHomeSectionKey =
@@ -125,7 +133,9 @@ export interface GallerySubmissionOptions {
   guestSubmissionsEnabled: boolean;
   memberSubmissionsEnabled: boolean;
   guestSubmissionHourlyLimit: number;
+  guestSubmissionDailyLimit: number;
   memberSubmissionDailyLimit: number;
+  adminSubmissionDailyLimit: number;
 }
 
 export interface GalleryClassificationNode {

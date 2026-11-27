@@ -73,7 +73,13 @@ const form = reactive<GallerySite>({
   randomBatchSize: 24,
   randomCandidateSize: 240,
   homeSections: [],
+  submissionPolicy: { mode: "admin", guestDailyLimit: 1, userDailyLimit: 3, adminDailyLimit: 9999 },
 });
+const submissionModes = [
+  { label: "允许游客和登录用户", value: "guest" },
+  { label: "仅登录用户和管理员", value: "user" },
+  { label: "仅管理员", value: "admin" },
+];
 
 function snapshotForm(): GallerySite {
   return {
@@ -86,6 +92,7 @@ function snapshotForm(): GallerySite {
     randomBatchSize: Number(form.randomBatchSize),
     randomCandidateSize: Number(form.randomCandidateSize),
     homeSections: form.homeSections.map((section) => ({ ...section })),
+    submissionPolicy: { ...form.submissionPolicy },
   };
 }
 
@@ -99,6 +106,7 @@ function restoreForm(site: GallerySite): void {
     footerTagline: site.footerTagline,
     randomBatchSize: site.randomBatchSize,
     randomCandidateSize: site.randomCandidateSize,
+    submissionPolicy: { ...site.submissionPolicy },
   });
   form.homeSections.splice(
     0,
@@ -196,6 +204,7 @@ async function saveSettings(): Promise<void> {
           description: form.description,
           searchPlaceholder: form.searchPlaceholder,
           footerTagline: form.footerTagline,
+          submissionPolicy: form.submissionPolicy,
           randomCandidateSize: Number(form.randomCandidateSize),
           homeSections: form.homeSections.map((section, position) => ({
             ...section,
@@ -269,7 +278,7 @@ async function saveSettings(): Promise<void> {
         <fieldset
           v-if="activeSection === 'site'"
           :disabled="!canManageSettings"
-          class="min-w-0 p-4 sm:p-5"
+          class="min-w-0 space-y-5 p-4 sm:p-5"
         >
           <SettingSection title="站点信息">
             <div class="grid gap-4 md:grid-cols-2">
@@ -279,6 +288,18 @@ async function saveSettings(): Promise<void> {
               <UFormField label="页脚说明">
                 <UInput v-model="form.footerTagline" maxlength="240" class="w-full" />
               </UFormField>
+            </div>
+          </SettingSection>
+          <SettingSection title="投稿设置" description="按每个游客或账户的滚动 24 小时统计，每张图片算一次。">
+            <div class="space-y-4">
+              <UFormField label="谁可以投稿">
+                <USelect v-model="form.submissionPolicy.mode" :items="submissionModes" aria-label="谁可以投稿" class="w-full sm:w-64" />
+              </UFormField>
+              <div class="grid gap-4 sm:grid-cols-3">
+                <UFormField label="游客次数"><UInputNumber v-model="form.submissionPolicy.guestDailyLimit" :min="1" :max="1000" :disabled="form.submissionPolicy.mode !== 'guest'" aria-label="游客次数" class="w-full" /></UFormField>
+                <UFormField label="登录用户次数"><UInputNumber v-model="form.submissionPolicy.userDailyLimit" :min="1" :max="1000" :disabled="form.submissionPolicy.mode === 'admin'" aria-label="登录用户次数" class="w-full" /></UFormField>
+                <UFormField label="管理员次数"><UInputNumber v-model="form.submissionPolicy.adminDailyLimit" :min="1" :max="9999" aria-label="管理员次数" class="w-full" /></UFormField>
+              </div>
             </div>
           </SettingSection>
         </fieldset>

@@ -169,6 +169,11 @@ func (p *PG) SiteSettings(ctx context.Context) (*model.SiteSettings, error) {
 	if value == nil {
 		return nil, nil
 	}
+	policy, err := p.SubmissionPolicy(ctx)
+	if err != nil {
+		return nil, err
+	}
+	value.SubmissionPolicy = policy
 	if err := p.db.Model("gallery_home_sections").
 		Ctx(ctx).
 		Where("site_key", "gallery").
@@ -188,6 +193,20 @@ func (p *PG) SiteSettings(ctx context.Context) (*model.SiteSettings, error) {
 	}
 	value.Appearance = appearance
 	return value, nil
+}
+
+func (p *PG) SubmissionPolicy(ctx context.Context) (model.SubmissionPolicy, error) {
+	var value *model.SubmissionPolicy
+	err := p.db.Model("gallery_site_settings").Ctx(ctx).
+		Fields("submission_mode, guest_submission_daily_limit, user_submission_daily_limit, admin_submission_daily_limit").
+		Where("site_key", "gallery").Scan(&value)
+	if err != nil {
+		return model.SubmissionPolicy{}, err
+	}
+	if value == nil {
+		return model.SubmissionPolicy{}, galleryerr.NotInitialized("site_settings")
+	}
+	return *value, nil
 }
 
 func (p *PG) SpotlightCharacters(ctx context.Context) ([]model.SpotlightCharacter, error) {
@@ -333,6 +352,15 @@ WHERE site_key = 'gallery'`,
 		}
 		if affected == 0 {
 			return galleryerr.NotInitialized("site_settings")
+		}
+		if policy := input.SubmissionPolicy; policy != nil {
+			if _, err := tx.Exec(`
+UPDATE gallery_site_settings
+SET submission_mode = ?, guest_submission_daily_limit = ?,
+    user_submission_daily_limit = ?, admin_submission_daily_limit = ?
+WHERE site_key = 'gallery'`, policy.Mode, policy.GuestDailyLimit, policy.UserDailyLimit, policy.AdminDailyLimit); err != nil {
+				return err
+			}
 		}
 		if input.Appearance != nil {
 			if err := writeAppearance(ctx, tx, *input.Appearance); err != nil {
@@ -1275,6 +1303,14 @@ WHERE rank <= ?`
 		return nil, err
 	}
 	return snapshot, nil
+}
+
+func (p *PG) ConsumeSubmissionQuota(ctx context.Context, owner string, limit int) (bool, error) {
+	value, err := p.db.GetValue(ctx, "SELECT consume_submission_quota(?, ?)", owner, limit)
+	if err != nil {
+		return false, err
+	}
+	return value.Bool(), nil
 }
 
 func (p *PG) CreateSubmission(ctx context.Context, subject model.Subject, input model.SubmissionInput, review string) (*model.Submission, error) {

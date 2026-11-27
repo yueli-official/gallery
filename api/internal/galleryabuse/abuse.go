@@ -14,7 +14,6 @@ const (
 	ActionGuestComment         abuse.ActionKey = "gallery.comment.create.guest"
 	ActionMemberComment        abuse.ActionKey = "gallery.comment.create.member"
 	GuestSubmissionHourlyLimit                 = 5
-	MemberSubmissionDailyLimit                 = 20
 )
 
 type Policy struct {
@@ -27,7 +26,7 @@ func Definition(policy Policy) abuse.Definition {
 		guestChallengeAt = GuestSubmissionHourlyLimit
 	}
 	return abuse.Definition{
-		Version:  2,
+		Version:  3,
 		Consumer: "gallery",
 		Actions: []abuse.ActionDefinition{
 			{
@@ -66,7 +65,8 @@ func Definition(policy Policy) abuse.Definition {
 					{
 						ID:        "gallery.submission.member.actor",
 						Slot:      abuse.SlotActor,
-						Algorithm: abuse.SlidingWindow(MemberSubmissionDailyLimit, 24*time.Hour),
+						Revision:  2,
+						Algorithm: abuse.SlidingWindow(9999, 24*time.Hour),
 					},
 				},
 			},

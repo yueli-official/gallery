@@ -17,6 +17,27 @@ type SiteSettings struct {
 	RandomCandidateSize int                   `json:"randomCandidateSize" orm:"random_candidate_size"`
 	HomeSections        []HomeSectionSettings `json:"homeSections" orm:"-"`
 	Appearance          GalleryAppearance     `json:"appearance" orm:"-"`
+	SubmissionPolicy    SubmissionPolicy      `json:"submissionPolicy" orm:"-"`
+}
+
+type SubmissionPolicy struct {
+	Mode            string `json:"mode" orm:"submission_mode"`
+	GuestDailyLimit int    `json:"guestDailyLimit" orm:"guest_submission_daily_limit"`
+	UserDailyLimit  int    `json:"userDailyLimit" orm:"user_submission_daily_limit"`
+	AdminDailyLimit int    `json:"adminDailyLimit" orm:"admin_submission_daily_limit"`
+}
+
+func (policy SubmissionPolicy) DailyLimit(kind string, administrator bool) int {
+	switch {
+	case kind == "user" && administrator:
+		return policy.AdminDailyLimit
+	case kind == "user" && (policy.Mode == "guest" || policy.Mode == "user"):
+		return policy.UserDailyLimit
+	case kind == "guest" && policy.Mode == "guest":
+		return policy.GuestDailyLimit
+	default:
+		return 0
+	}
 }
 
 type HomeSectionSettings struct {
@@ -29,6 +50,7 @@ type HomeSectionSettings struct {
 }
 
 type SiteSettingsUpdateInput struct {
+	SubmissionPolicy    *SubmissionPolicy     `json:"submissionPolicy,omitempty"`
 	Appearance          *GalleryAppearance    `json:"appearance"`
 	Name                string                `json:"name"`
 	Title               string                `json:"title"`

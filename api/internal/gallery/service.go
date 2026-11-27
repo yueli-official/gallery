@@ -26,6 +26,8 @@ import (
 )
 
 type Store interface {
+	ConsumeSubmissionQuota(context.Context, string, int) (bool, error)
+	SubmissionPolicy(context.Context) (model.SubmissionPolicy, error)
 	SavedFilters(context.Context, string) ([]model.SavedFilter, error)
 	SaveFilter(context.Context, string, model.SavedFilterInput) (*model.SavedFilter, error)
 	DeleteSavedFilter(context.Context, string, string) error
@@ -153,6 +155,21 @@ func (s *Service) SetAbuse(module abuse.Module) error {
 	}
 	s.abuse = actions
 	return nil
+}
+
+func (s *Service) SubmissionPolicy(ctx context.Context) (model.SubmissionPolicy, error) {
+	if s.store == nil {
+		return model.SubmissionPolicy{}, galleryerr.NotInitialized("store")
+	}
+	return s.store.SubmissionPolicy(ctx)
+}
+
+func (s *Service) ConsumeSubmissionQuota(ctx context.Context, subject model.Subject, limit int) (bool, error) {
+	owner := subject.ID
+	if subject.Kind == "guest" {
+		owner = "guest:" + owner
+	}
+	return s.store.ConsumeSubmissionQuota(ctx, owner, limit)
 }
 
 func (s *Service) AdmitSubmission(
@@ -440,6 +457,18 @@ func (s *Service) UpdateHomePresentation(ctx context.Context, input model.HomePr
 func (s *Service) UpdateSiteSettings(ctx context.Context, input model.SiteSettingsUpdateInput) (*model.SiteSettings, error) {
 	if s.store == nil {
 		return nil, galleryerr.NotInitialized("store")
+	}
+	if policy := input.SubmissionPolicy; policy != nil {
+		switch policy.Mode {
+		case "guest", "user", "admin":
+		default:
+			return nil, galleryerr.Validation("submissionPolicy.mode", "invalid submission mode")
+		}
+		if policy.GuestDailyLimit < 1 || policy.GuestDailyLimit > 1000 ||
+			policy.UserDailyLimit < 1 || policy.UserDailyLimit > 1000 ||
+			policy.AdminDailyLimit < 1 || policy.AdminDailyLimit > 9999 {
+			return nil, galleryerr.Validation("submissionPolicy", "daily limits are outside the supported range")
+		}
 	}
 	if input.Appearance != nil {
 		if err := s.validateAppearance(ctx, input.Appearance); err != nil {

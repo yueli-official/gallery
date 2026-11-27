@@ -39,12 +39,18 @@ func (c *Public) GetSubmissionOptions(ctx context.Context, _ *v1.GetSubmissionOp
 	if err != nil {
 		return nil, err
 	}
+	policy, err := c.service.SubmissionPolicy(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &v1.GetSubmissionOptionsRes{
 		Categories: value.Categories, Facets: value.Facets,
-		GuestSubmissionsEnabled:    guestSubmissionsEnabled(),
-		MemberSubmissionsEnabled:   memberSubmissionsEnabled(),
+		GuestSubmissionsEnabled:    policy.DailyLimit("guest", false) > 0,
+		MemberSubmissionsEnabled:   policy.DailyLimit("user", false) > 0,
 		GuestSubmissionHourlyLimit: galleryabuse.GuestSubmissionHourlyLimit,
-		MemberSubmissionDailyLimit: galleryabuse.MemberSubmissionDailyLimit,
+		GuestSubmissionDailyLimit:  policy.GuestDailyLimit,
+		MemberSubmissionDailyLimit: policy.UserDailyLimit,
+		AdminSubmissionDailyLimit:  policy.AdminDailyLimit,
 	}, nil
 }
 

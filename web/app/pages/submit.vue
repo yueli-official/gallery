@@ -16,7 +16,11 @@ const { data: options, error: optionsError, refresh: refreshOptions } = await us
 const submissionsOpen = computed(() => Boolean(options.value && (loggedIn.value
   ? isAdministrator.value || options.value.memberSubmissionsEnabled
   : options.value.guestSubmissionsEnabled)));
-const batchLimit = computed(() => loggedIn.value ? GALLERY_UPLOAD_BATCH_LIMIT : Math.min(GALLERY_UPLOAD_BATCH_LIMIT, options.value?.guestSubmissionHourlyLimit ?? 0));
+const dailyLimit = computed(() => loggedIn.value
+  ? (isAdministrator.value ? options.value?.adminSubmissionDailyLimit : options.value?.memberSubmissionDailyLimit) ?? 0
+  : options.value?.guestSubmissionDailyLimit ?? 0);
+const batchLimit = computed(() => Math.min(GALLERY_UPLOAD_BATCH_LIMIT, dailyLimit.value,
+  loggedIn.value ? GALLERY_UPLOAD_BATCH_LIMIT : options.value?.guestSubmissionHourlyLimit ?? 0));
 const queue = ref<QueueItem[]>([]);
 const defaults = ref<GallerySubmissionEditor>({ title:"",description:"",sourceUrl:"",primaryCategoryId:"",sceneValueIds:[],tags:"",facetValues:{} });
 const editingId = ref("");
@@ -72,7 +76,7 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
   <AssetDraftNotice :expires-at="draft.expiresAt.value" :reset-required="draft.resetRequired.value" :disabled="running" @restart="draft.restart" />
   <div class="submission-workspace">
    <section class="submission-queue">
-    <div class="submission-drop" @dragover.prevent @drop.prevent="drop"><UIcon name="i-tabler-photo-plus" /><div><p>可拖入图片</p><small>{{ GALLERY_UPLOAD_FORMAT_LABEL }} · 每批最多 {{ batchLimit }} 张 · 单张不超过 20 MiB<span v-if="!loggedIn"> · 每小时最多 {{ options?.guestSubmissionHourlyLimit }} 张</span><span v-else-if="!isAdministrator"> · 每 24 小时最多 {{ options?.memberSubmissionDailyLimit }} 张</span></small></div><UButton label="选择图片" icon="i-tabler-folder-open" variant="outline" :disabled="running||queue.length>=batchLimit" @click="fileInput?.click()" /><input ref="fileInput" type="file" multiple :accept="GALLERY_UPLOAD_ACCEPT" :disabled="running" class="sr-only" aria-label="选择投稿图片" @change="chooseFiles" /></div>
+    <div class="submission-drop" @dragover.prevent @drop.prevent="drop"><UIcon name="i-tabler-photo-plus" /><div><p>可拖入图片</p><small>{{ GALLERY_UPLOAD_FORMAT_LABEL }} · 每批最多 {{ batchLimit }} 张 · 单张不超过 20 MiB<span> · 每 24 小时最多 {{ dailyLimit }} 张</span><span v-if="!loggedIn && options && options.guestSubmissionHourlyLimit < dailyLimit"> · 每小时最多 {{ options.guestSubmissionHourlyLimit }} 张</span></small></div><UButton label="选择图片" icon="i-tabler-folder-open" variant="outline" :disabled="running||queue.length>=batchLimit" @click="fileInput?.click()" /><input ref="fileInput" type="file" multiple :accept="GALLERY_UPLOAD_ACCEPT" :disabled="running" class="sr-only" aria-label="选择投稿图片" @change="chooseFiles" /></div>
     <UAlert v-if="errors.length" color="warning" title="部分文件没有加入" class="mt-4"><template #description><ul><li v-for="message in errors" :key="message">{{ message }}</li></ul></template></UAlert>
     <div v-if="queue.length" class="submission-queue-heading"><h2>文件队列 <span>· {{ queue.length }} 张</span></h2><UButton label="批量设置" icon="i-tabler-adjustments-horizontal" color="neutral" variant="outline" size="sm" :disabled="running||!queue.length" @click="void (batch = true)" /></div>
     <div v-if="queue.length" class="submission-cards"><article v-for="item in queue" :key="item.id" :class="{editing:editingId===item.id&&!batch}" class="submission-card"><button type="button" class="submission-card-select" :aria-label="`编辑图片：${item.title}`" @click="editingId=item.id;batch=false"><img :src="item.previewUrl" :alt="item.title" /><div class="submission-card-copy"><h3>{{ item.title }}</h3><p>{{ statusLabels[item.status] }}<span v-if="item.status==='uploading'"> · {{ item.progress }}%</span></p></div></button><UButton icon="i-tabler-x" color="neutral" variant="ghost" :ui="{ base: 'size-8 justify-center p-0' }" :aria-label="`移除文件：${item.file.name}`" :disabled="running" class="submission-remove" @click="removeItem(item.id)" /><p v-if="item.error" class="submission-error" role="alert">{{ item.error }}</p></article></div>
