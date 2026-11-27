@@ -1,23 +1,15 @@
 <script setup lang="ts">
+import CollectionDisplayOptions from "~/components/CollectionDisplayOptions.vue";
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import AdminTabsPanel from "~/components/AdminTabsPanel.vue";
+import SortableColumn from "~/components/SortableColumn.vue";
 import { compactCollectionClasses } from "~/utils/compact-collection-layout";
 
-import { ManagePage, TabbedSurface } from "@yueli/ui/admin";
-import {
-  createCollectionRouteQueryCodec,
-  createJsonCollectionQueryPolicy,
-  type CollectionControl,
-  type CollectionControlValue,
-  type CollectionPanelMessages,
-  type CollectionPanelState,
-  type CollectionWorkflow,
-} from "@yueli/ui/collection";
+
+import { createCollectionRouteQueryCodec, createJsonCollectionQueryPolicy, type CollectionControl, type CollectionControlValue, type CollectionPanelMessages, type CollectionPanelState, type CollectionWorkflow } from "@yueli/ui/collection";
 import { useVueCollectionWorkflow } from "@yueli/ui/collection/vue";
 import { createVueRouterCollectionQuerySync } from "@yueli/ui/collection/vue-router";
-import {
-  CollectionPanel,
-  CollectionSortHeader,
-  CollectionViewToggle,
-} from "@yueli/ui/collection/pattern";
+import { CollectionPanel } from "@yueli/ui/collection/pattern";
 import type {
   GalleryAdminSubmissionPage,
   GallerySubmission,
@@ -494,8 +486,8 @@ function formatDateTime(value?: string) {
 </script>
 
 <template>
-  <ManagePage id="submissions" title="投稿审核" icon="i-tabler-photo-check">
-    <TabbedSurface
+  <AdminPageTemplate id="submissions" title="投稿审核" icon="i-tabler-photo-check">
+    <AdminTabsPanel
       v-model="presetModel"
       :items="presetItems"
       navigation-label="投稿审核队列"
@@ -538,7 +530,7 @@ function formatDateTime(value?: string) {
       >
 
         <template #view>
-          <CollectionViewToggle v-model="viewMode" :items="[
+          <CollectionDisplayOptions v-model="viewMode" :items="[
             {key: 'list', label: '列表视图', icon: 'i-tabler-list'},
             {key: 'grid', label: '网格视图', icon: 'i-tabler-layout-grid'},
           ]" />
@@ -552,13 +544,13 @@ function formatDateTime(value?: string) {
           <div v-else
             class="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 md:grid-cols-[minmax(0,1fr)_9rem_7rem]"
           >
-            <CollectionSortHeader
+            <SortableColumn
               label="投稿"
               :active="sortBy === 'title'"
               :sort-order="sortOrder"
               @sort="changeColumnSort('title')"
             />
-            <CollectionSortHeader
+            <SortableColumn
               class="hidden md:inline-flex"
               label="提交时间"
               :active="sortBy === 'createdAt'"
@@ -681,7 +673,7 @@ function formatDateTime(value?: string) {
           </article>
         </template>
       </CollectionPanel>
-    </TabbedSurface>
+    </AdminTabsPanel>
     <div
       v-if="bulkResult"
       class="mt-3 flex items-center justify-between gap-2 rounded-lg border border-default bg-elevated px-3 py-2.5 text-xs"
@@ -738,5 +730,5 @@ function formatDateTime(value?: string) {
         </div>
       </template>
     </UModal>
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

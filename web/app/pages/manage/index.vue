@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { AdminPageTemplate } from "@yueli/ui/templates";
 import DashboardTrendChart from "~/components/DashboardTrendChart.vue";
-import { ManagePage, AdminOverview, AdminMetricCard } from "@yueli/ui/admin";
 import type { GalleryAdminOverview } from "~/types/gallery";
 
 definePageMeta({ layout: "manage", middleware: ["auth", "admin"] });
@@ -85,19 +85,15 @@ const metricCards = computed(() => [
 </script>
 
 <template>
-  <ManagePage
+  <AdminPageTemplate
     id="dashboard"
     title="控制台"
     icon="i-tabler-dashboard"
     data-gallery-dashboard
+    :metrics="can('gallery.dashboard.read') && !error && hydrated && (!pending || overview.series.length) ? metricCards : []"
   >
-    <template v-if="can('gallery.dashboard.read') && !error" #tools>
-      <AdminOverview>
-        <template #artwork><ManageOverviewArtwork /></template>
-        <div v-if="!hydrated || (pending && !overview.series.length)" data-admin-metrics><USkeleton v-for="n in 4" :key="n" class="h-24 rounded-xl" /></div>
-        <div v-else data-admin-metrics><AdminMetricCard v-for="card in metricCards" :key="card.label" :label="card.label" :value="card.value" :icon="card.icon" :to="card.to" data-gallery-dashboard-metric /></div>
-      </AdminOverview>
-    </template>
+    <template v-if="can('gallery.dashboard.read') && !error" #artwork><ManageOverviewArtwork /></template>
+    <div v-if="can('gallery.dashboard.read') && (!hydrated || (pending && !overview.series.length))" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><USkeleton v-for="n in 4" :key="n" class="h-24 rounded-xl" /></div>
 
     <UAlert
       v-if="!can('gallery.dashboard.read')"
@@ -165,5 +161,5 @@ const metricCards = computed(() => [
       </div>
       <DashboardTrendChart :points="overview.series" />
     </UCard>
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

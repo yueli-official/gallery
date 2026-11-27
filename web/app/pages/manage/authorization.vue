@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ManagePage, TabbedSurface, AuthorizationUser, AuthorizationApplication, AuthorizationGrantBadge } from "@yueli/ui/admin";
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import AdminTabsPanel from "~/components/AdminTabsPanel.vue";
 
 import { assetMediaUrl } from "@yueli/asset-nuxt/media";
 
@@ -274,7 +275,7 @@ function revokeGrant(grant: GrantView) {
 </script>
 
 <template>
-  <ManagePage id="authorization" title="权限与申请" icon="i-tabler-shield-lock">
+  <AdminPageTemplate id="authorization" title="权限与申请" icon="i-tabler-shield-lock">
     <template #actions>
       <UButton
         v-if="activeTab === 'permissions' && state && !draft"
@@ -310,7 +311,7 @@ function revokeGrant(grant: GrantView) {
       description="请检查 Gallery API 与本站数据库状态。"
     />
 
-    <TabbedSurface
+    <AdminTabsPanel
       v-else
       v-model="activeTab"
       :items="tabItems"
@@ -340,16 +341,17 @@ function revokeGrant(grant: GrantView) {
           />
         </div>
         <div v-if="state.applications.length" class="divide-y divide-default">
-          <AuthorizationApplication
-            v-for="application in state.applications"
-            :key="application.id"
-            :user="userInfo(application.subject)"
-            :role="roleName(application.role)"
-            :reason="application.reason"
-            :created-at="application.createdAt"
-            :busy="busy"
-            @review="review(application, $event)"
-          />
+          <article v-for="application in state.applications" :key="application.id" class="flex flex-wrap items-start justify-between gap-3 p-4">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">{{ userInfo(application.subject).name || application.subject }}</p>
+              <p class="text-sm text-muted">{{ roleName(application.role) }} · {{ new Date(application.createdAt).toLocaleDateString('zh-CN') }}</p>
+              <p v-if="application.reason" class="mt-1 break-words text-sm">{{ application.reason }}</p>
+            </div>
+            <div class="flex gap-2">
+              <UButton label="拒绝" color="neutral" variant="outline" :disabled="busy" @click="review(application, 'reject')" />
+              <UButton label="通过" :loading="busy" @click="review(application, 'approve')" />
+            </div>
+          </article>
         </div>
         <ManageEmpty
           v-else
@@ -517,8 +519,8 @@ function revokeGrant(grant: GrantView) {
             class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5"
           >
             <div class="min-w-0">
-              <AuthorizationUser v-bind="userInfo(grant.subject)" />
-              <AuthorizationGrantBadge class="mt-1" :role="roleName(grant.role)" :source="grant.source" />
+              <p class="truncate text-sm font-medium">{{ userInfo(grant.subject).name || grant.subject }}</p>
+              <UBadge class="mt-1" :label="roleName(grant.role)" :title="grant.source"  color="neutral" variant="subtle" />
             </div>
             <UButton
               label="撤销"
@@ -536,7 +538,7 @@ function revokeGrant(grant: GrantView) {
           text="当前没有角色授权"
         />
       </section>
-    </TabbedSurface>
+    </AdminTabsPanel>
 
     <UModal
       v-model:open="createRoleOpen"
@@ -595,5 +597,5 @@ function revokeGrant(grant: GrantView) {
         </div>
       </template>
     </UModal>
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

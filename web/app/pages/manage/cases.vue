@@ -1,15 +1,15 @@
 <script setup lang="ts">
+import { CollectionFooter } from "@yueli/ui/collection/pattern";
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import AdminTabsPanel from "~/components/AdminTabsPanel.vue";
+import SortableColumn from "~/components/SortableColumn.vue";
 import { CollectionHeaderTools } from "@yueli/ui/collection/pattern";
-import { ManagePage, TabbedSurface } from "@yueli/ui/admin";
+
 import {
   ManageEmpty,
   SkeletonList,
 } from "~/utils/manageComponents";
-import {
-  CollectionPaginationBar,
-  CollectionSortHeader,
-  CollectionTableToolbar,
-} from "@yueli/ui/collection/pattern";
+
 import type { GalleryAdminCasePage, GalleryCase, GallerySubmissionOptions } from "~/types/gallery";
 
 definePageMeta({ layout: "manage", middleware: ["auth", "admin"] });
@@ -231,9 +231,9 @@ async function resolve(
 </script>
 
 <template>
-  <ManagePage id="cases" title="处理单" icon="i-tabler-shield-check">
+  <AdminPageTemplate id="cases" title="处理单" icon="i-tabler-shield-check">
     <template #tools><CollectionHeaderTools v-model:search="qDraft" label="处理单搜索与筛选" search-placeholder="搜索原因、说明或处理结论…" :filter-count="filterCount" :controls="[{kind:'select',id:'kind',label:'处理单类型',value:kind || 'all',options:kindItems}]" @search="search" @filters="values => setQuery({kind:String(values.kind)})" /></template>
-    <TabbedSurface
+    <AdminTabsPanel
       v-model="statusModel"
       :items="tabItems"
       navigation-label="处理单队列"
@@ -258,20 +258,20 @@ async function resolve(
       <div
         class="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 border-b border-default bg-elevated/50 px-4 py-2 text-xs font-medium text-muted md:grid-cols-[minmax(0,1fr)_8rem_8rem_7rem]"
       >
-        <CollectionSortHeader
+        <SortableColumn
           label="处理单"
           :active="sortBy === 'createdAt'"
           :sort-order="sortOrder"
           @sort="changeColumnSort('createdAt')"
         />
-        <CollectionSortHeader
+        <SortableColumn
           class="hidden md:inline-flex"
           label="类型"
           :active="sortBy === 'kind'"
           :sort-order="sortOrder"
           @sort="changeColumnSort('kind')"
         />
-        <CollectionSortHeader
+        <SortableColumn
           class="hidden md:inline-flex"
           label="状态"
           :active="sortBy === 'status'"
@@ -413,8 +413,8 @@ async function resolve(
       />
 
       <div class="border-t border-default p-3 sm:px-4">
-        <CollectionPaginationBar :page="page" :page-size="pageSize" :total="data.total" :page-sizes="[20, 40, 60]" page-size-control="每页处理单数量" label="处理单分页" @page-change="setQuery({ page: $event })" @page-size-change="setQuery({ size: $event })" />
+        <CollectionFooter :page="page" :total="data.total" label="处理单分页" :size="pageSize" :total-pages="Math.max(1, Math.ceil((data.total) / (pageSize)))" :with-sidebar="false" :page-size-options="[20, 40, 60]" @update:page="setQuery({ page: $event })" @update:size="setQuery({ size: $event })" />
       </div>
-    </TabbedSurface>
-  </ManagePage>
+    </AdminTabsPanel>
+  </AdminPageTemplate>
 </template>

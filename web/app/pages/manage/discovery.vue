@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ManagePage, TabbedSurface } from "@yueli/ui/admin";
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import AdminFieldGroup from "~/components/AdminFieldGroup.vue";
+import AdminTabsPanel from "~/components/AdminTabsPanel.vue";
+
 import { bindSettingsBeforeUnload } from "@yueli/ui/settings/browser";
 import { useVueSettingsWorkflow } from "@yueli/ui/settings/vue";
-import { SettingSection } from "@yueli/ui/settings/pattern";
+
 import { useSettingsLeaveGuard } from "@yueli/ui/settings/vue-router";
 import { onMounted, onScopeDispose } from "vue";
 import { SkeletonList } from "~/utils/manageComponents";
@@ -234,7 +237,7 @@ async function saveSettings(): Promise<void> {
 </script>
 
 <template>
-  <ManagePage id="discovery" title="站点设置" icon="i-tabler-settings">
+  <AdminPageTemplate id="discovery" title="站点设置" icon="i-tabler-settings">
     <template #actions>
       <UButton
         v-if="canManageSettings"
@@ -268,7 +271,7 @@ async function saveSettings(): Promise<void> {
         description="当前角色可以查看站点设置，但不能修改。"
       />
 
-      <TabbedSurface
+      <AdminTabsPanel
         v-model="activeSection"
         :items="settingsSections"
         navigation-label="站点设置"
@@ -280,7 +283,7 @@ async function saveSettings(): Promise<void> {
           :disabled="!canManageSettings"
           class="min-w-0 space-y-5 p-4 sm:p-5"
         >
-          <SettingSection title="站点信息">
+          <AdminFieldGroup title="站点信息">
             <div class="grid gap-4 md:grid-cols-2">
               <UFormField label="站点名称" required>
                 <UInput v-model="form.name" maxlength="80" class="w-full" />
@@ -289,8 +292,8 @@ async function saveSettings(): Promise<void> {
                 <UInput v-model="form.footerTagline" maxlength="240" class="w-full" />
               </UFormField>
             </div>
-          </SettingSection>
-          <SettingSection title="投稿设置" description="按每个游客或账户的滚动 24 小时统计，每张图片算一次。">
+          </AdminFieldGroup>
+          <AdminFieldGroup title="投稿设置" description="按每个游客或账户的滚动 24 小时统计，每张图片算一次。">
             <div class="space-y-4">
               <UFormField label="谁可以投稿">
                 <USelect v-model="form.submissionPolicy.mode" :items="submissionModes" aria-label="谁可以投稿" class="w-full sm:w-64" />
@@ -301,7 +304,7 @@ async function saveSettings(): Promise<void> {
                 <UFormField label="管理员次数"><UInputNumber v-model="form.submissionPolicy.adminDailyLimit" :min="1" :max="9999" aria-label="管理员次数" class="w-full" /></UFormField>
               </div>
             </div>
-          </SettingSection>
+          </AdminFieldGroup>
         </fieldset>
 
         <fieldset
@@ -309,7 +312,7 @@ async function saveSettings(): Promise<void> {
           :disabled="!canManageSettings"
           class="min-w-0 space-y-5 p-4 sm:p-5"
         >
-          <SettingSection title="首页信息">
+          <AdminFieldGroup title="首页信息">
             <div class="grid gap-4 md:grid-cols-2">
               <UFormField label="首页标题" required>
                 <UInput
@@ -334,9 +337,9 @@ async function saveSettings(): Promise<void> {
                 />
               </UFormField>
             </div>
-          </SettingSection>
+          </AdminFieldGroup>
 
-          <SettingSection title="首页板块">
+          <AdminFieldGroup title="首页板块">
             <div class="divide-y divide-default border-y border-default">
               <section
                 v-for="(section, index) in form.homeSections"
@@ -409,7 +412,7 @@ async function saveSettings(): Promise<void> {
                 </div>
               </section>
             </div>
-          </SettingSection>
+          </AdminFieldGroup>
 
           <ManageHomePresentation />
         </fieldset>
@@ -419,11 +422,11 @@ async function saveSettings(): Promise<void> {
             :disabled="!canManageSettings"
             class="min-w-0"
           >
-            <SettingSection title="随机发现">
+            <AdminFieldGroup title="随机发现">
               <UFormField label="候选池数量" hint="40–2000">
                 <UInput v-model.number="form.randomCandidateSize" type="number" min="40" max="2000" class="w-full max-w-xs" />
               </UFormField>
-            </SettingSection>
+            </AdminFieldGroup>
           </fieldset>
 
         </div>
@@ -436,7 +439,7 @@ async function saveSettings(): Promise<void> {
           <UIcon name="i-tabler-circle-check" class="size-4" />
           <span>设置已保存，前台刷新后生效。</span>
         </div>
-      </TabbedSurface>
+      </AdminTabsPanel>
     </form>
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

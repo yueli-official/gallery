@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EditorCommandBar, EditorInspector } from "@yueli/ui/admin";
+import { AdminEditorTemplate } from "@yueli/ui/templates";
 import type { FailureFeedback } from "@yueli/http-runtime";
 import { classificationPath } from "~/utils/classification-tree";
 import type { GalleryAdminImage, GallerySubmissionOptions, GalleryTagCandidate } from "~/types/gallery";
@@ -152,8 +152,7 @@ onBeforeUnmount(() => { immersive.value = false; });
 </script>
 
 <template>
-  <div class="min-w-0" :class="{ 'xl:pr-[25rem]': settingsOpen }">
-    <EditorCommandBar v-model:immersive="immersive" v-model:settings-open="settingsOpen" back-to="/manage/images" back-label="返回图片列表" title="编辑图片" settings-label="分类与图片设置" :controls-disabled="saving || deleting || !image">
+  <AdminEditorTemplate v-model:immersive="immersive" v-model:settings-open="settingsOpen" back-to="/manage/images" back-label="返回图片列表" title="编辑图片" settings-label="分类与图片设置" :busy="saving || deleting || !image" class="min-w-0">
       <template v-if="image" #title>
         <UFormField :error="fieldError('title')" class="min-w-0 flex-1">
           <UInput v-model="form.title" form="gallery-image-edit-form" aria-label="标题" placeholder="图片标题" maxlength="160" required class="w-full" :disabled="saving || deleting" />
@@ -161,7 +160,8 @@ onBeforeUnmount(() => { immersive.value = false; });
       </template>
       <template #preview><UButton v-if="image?.publicationState === 'published'" :to="`/images/${image.publicId}`" target="_blank" rel="noopener" label="查看图片" icon="i-tabler-external-link" color="neutral" variant="ghost" size="sm" /></template>
       <template #actions><UButton form="gallery-image-edit-form" type="submit" :label="saved && !dirty ? '已保存' : '保存更改'" :loading="saving" :disabled="!canUpdate || !image || !dirty || deleting" size="sm" /></template>
-    </EditorCommandBar>
+
+
 
     <main class="mx-auto grid w-full max-w-5xl gap-5 p-3 sm:p-5">
       <div v-if="pending && !image" class="space-y-4" aria-label="正在读取图片信息"><USkeleton class="h-64 rounded-lg" /><USkeleton class="h-24 rounded-lg" /></div>
@@ -176,8 +176,8 @@ onBeforeUnmount(() => { immersive.value = false; });
       </form>
     </main>
 
-    <EditorInspector v-model:open="settingsOpen" title="分类与图片设置">
-      <div class="space-y-5">
+    <template #settings>
+<div class="space-y-5">
         <UAlert v-if="optionsError" color="error" variant="subtle" title="分类选项未能加载" :description="galleryFailureMessage(optionsError, '请重试后再修改分类或图片特征。')"><template #actions><UButton label="重试" color="neutral" variant="outline" @click="refreshOptions()" /></template></UAlert>
         <UFormField label="发布状态" :error="fieldError('publicationState')"><USelect v-model="form.publicationState" :items="publicationOptions" class="w-full" :disabled="saving || deleting || publicationOptions.length < 2" /><p class="mt-1 text-xs text-muted">公开后显示在图库中；下架后停止公开展示。</p><p v-if="image && (image.processingState !== 'ready' || !['approved', 'not_required'].includes(image.reviewState) || image.safetyState !== 'safe')" class="mt-1 text-xs text-warning">图片须处理完成并通过审核后才能公开。</p></UFormField>
         <UFormField label="主分类" required :error="fieldError('primaryCategoryId')"><USelectMenu v-model="form.primaryCategoryId" :items="categoryOptions" value-key="value" aria-label="主分类" class="w-full" :disabled="saving || deleting" /></UFormField>
@@ -191,10 +191,10 @@ onBeforeUnmount(() => { immersive.value = false; });
         <UFormField label="标签" :error="fieldError('tagIds') || (tagError ? galleryFailureMessage(tagError, '标签选项未能加载，请重试。') : undefined)"><USelectMenu v-model="form.tagIds" v-model:search-term="tagSearch" :items="tagOptions" value-key="value" multiple aria-label="标签" class="w-full" placeholder="选择标签" :disabled="saving || deleting" /><UButton v-if="tagError" label="重新加载标签" color="neutral" variant="ghost" size="xs" @click="refreshTags()" /></UFormField>
         <div v-if="canHide && image?.publicationState !== 'deleted'" class="border-t border-default pt-5"><UButton label="删除图片" icon="i-tabler-trash" color="error" variant="ghost" :disabled="saving || deleting" @click="void (deleteOpen = true)" /></div>
       </div>
-    </EditorInspector>
+    </template>
     <UModal v-model:open="deleteOpen" title="删除这张图片？" description="删除后将不再公开展示，也会从专题中移除。" :dismissible="!deleting">
       <template #body><GalleryFailureNotice :feedback="deleteFailure" /><p class="break-words text-sm">{{ image?.title }}</p></template>
       <template #footer><UButton label="取消" color="neutral" variant="ghost" :disabled="deleting" @click="void (deleteOpen = false)" /><UButton label="确认删除" color="error" :loading="deleting" @click="deleteImage" /></template>
     </UModal>
-  </div>
+  </AdminEditorTemplate>
 </template>

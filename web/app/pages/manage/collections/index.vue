@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ManagePage } from "@yueli/ui/admin";
-import { CollectionHeaderTools, CollectionPaginationBar } from "@yueli/ui/collection/pattern";
+import { CollectionFooter } from "@yueli/ui/collection/pattern";
+import { AdminPageTemplate } from "@yueli/ui/templates";
+
+import { CollectionHeaderTools } from "@yueli/ui/collection/pattern";
 import { ManageEmpty, SkeletonList } from "~/utils/manageComponents";
 import type { GalleryCollection } from "~/types/gallery";
 
@@ -108,7 +110,7 @@ async function createCollection() {
 </script>
 
 <template>
-  <ManagePage id="collections" title="专题" icon="i-tabler-folders">
+  <AdminPageTemplate id="collections" title="专题" icon="i-tabler-folders">
     <template #tools><CollectionHeaderTools v-model:search="search" label="专题搜索与筛选" search-placeholder="搜索名称、slug 或说明…" :filter-count="visibility === 'all' ? 0 : 1" :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:[{label:'全部',value:'all'},{label:'公开',value:'public'},{label:'私密',value:'private'}]}]" @filters="values => { visibility = String(values.visibility) as typeof visibility }" /></template>
     <template #actions>
       <UButton
@@ -210,7 +212,7 @@ async function createCollection() {
         没有匹配的专题。
       </div>
       <div class="border-t border-default p-3 sm:px-4">
-        <CollectionPaginationBar :page="collectionPage" :page-size="collectionPageSize" :total="filteredCollections.length" :page-sizes="[20, 40, 60]" page-size-control="每页专题数量" label="专题分页" @page-change="collectionPage = $event" @page-size-change="collectionPageSize = $event" />
+        <CollectionFooter :page="collectionPage" :total="filteredCollections.length" label="专题分页" :size="collectionPageSize" :total-pages="Math.max(1, Math.ceil((filteredCollections.length) / (collectionPageSize)))" :with-sidebar="false" :page-size-options="[20, 40, 60]" @update:page="collectionPage = $event" @update:size="collectionPageSize = $event" />
       </div>
     </section>
     <ManageEmpty
@@ -296,5 +298,5 @@ async function createCollection() {
         </div>
       </template>
     </USlideover>
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

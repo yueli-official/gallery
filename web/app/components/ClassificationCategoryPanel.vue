@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { AdminRowActions } from "@yueli/ui/admin";
+import AdminActionMenu from "~/components/AdminActionMenu.vue";
+
 import type {
   GalleryClassificationCatalogNode,
   GalleryClassificationGovernanceCommand,
@@ -116,7 +117,7 @@ function moreItems(item: GalleryClassificationCatalogNode) {
           </div>
         </div>
         <p class="min-w-0 truncate text-xs text-muted">{{ item.slug }}</p>
-        <AdminRowActions
+        <AdminActionMenu
           v-if="canGovern"
           :items="moreItems(item)"
           :label="`更多分类操作：${item.name}`"

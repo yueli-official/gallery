@@ -1,26 +1,15 @@
 <script setup lang="ts">
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import SortableColumn from "~/components/SortableColumn.vue";
 import { compactCollectionClasses, imageManagePageClasses } from "~/utils/compact-collection-layout";
 import { classificationPath } from "~/utils/classification-tree";
 import { galleryAdminMutationErrorMessage } from "~/utils/galleryAdminErrors";
-import { ManagePage } from "@yueli/ui/admin";
+
 import { createGalleryNotifier } from "~/utils/feedback";
-import {
-  createCollectionRouteQueryCodec,
-  createJsonCollectionQueryPolicy,
-  type CollectionControl,
-  type CollectionControlValue,
-  type CollectionPanelMessages,
-  type CollectionPanelState,
-  type CollectionWorkflow,
-} from "@yueli/ui/collection";
+import { createCollectionRouteQueryCodec, createJsonCollectionQueryPolicy, type CollectionControl, type CollectionControlValue, type CollectionPanelMessages, type CollectionPanelState, type CollectionWorkflow } from "@yueli/ui/collection";
 import { useVueCollectionWorkflow } from "@yueli/ui/collection/vue";
 import { createVueRouterCollectionQuerySync } from "@yueli/ui/collection/vue-router";
-import {
-  CollectionPanel,
-  CollectionHeaderTools,
-  CollectionSortHeader,
-  CollectionViewToggle,
-} from "@yueli/ui/collection/pattern";
+import { CollectionPanel, CollectionHeaderTools } from "@yueli/ui/collection/pattern";
 import { ManageTaxonomyChips } from "~/utils/manageComponents";
 import type {
   GalleryAdminImage,
@@ -573,7 +562,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
 </script>
 
 <template>
-  <ManagePage
+  <AdminPageTemplate
     :class="imageManagePageClasses"
     id="images"
     title="图片"
@@ -635,20 +624,20 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
           v-else
           class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-3 md:grid-cols-[minmax(0,1fr)_8rem_5rem_8rem_5rem] lg:grid-cols-[minmax(0,1fr)_8rem_5rem_8rem_8rem_5rem]"
         >
-          <CollectionSortHeader
+          <SortableColumn
             label="标题"
             :active="sortBy === 'title'"
             :sort-order="sortOrder"
             @sort="changeColumnSort('title')"
           />
           <span class="hidden md:inline">分类</span>
-          <CollectionSortHeader
+          <SortableColumn
             label="浏览"
             :active="sortBy === 'views'"
             :sort-order="sortOrder"
             @sort="changeColumnSort('views')"
           />
-          <CollectionSortHeader
+          <SortableColumn
             class="hidden md:inline-flex"
             label="更新"
             :active="sortBy === 'updatedAt'"
@@ -1005,5 +994,5 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
       ></template>
     </UModal>
 
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import CollectionDisplayOptions from "~/components/CollectionDisplayOptions.vue";
+import AdminActionMenu from "~/components/AdminActionMenu.vue";
 import { compactCollectionClasses } from "~/utils/compact-collection-layout";
-import { AdminRowActions, EditorInspector, PageHeader } from "@yueli/ui/admin";
-import {
-  CollectionHeaderTools,
-  CollectionPanel,
-  CollectionViewToggle,
-} from "@yueli/ui/collection/pattern";
+
+import { CollectionHeaderTools, CollectionPanel } from "@yueli/ui/collection/pattern";
 import type { CollectionPanelMessages } from "@yueli/ui/collection/pattern";
 import { useActionFeedback } from "@yueli/ui/feedback";
 import { ActionFeedbackButton } from "@yueli/ui/feedback/pattern";
@@ -695,11 +694,11 @@ async function saveOrder(): Promise<void> {
     <main
       v-else-if="collection"
       class="min-w-0 px-4 pb-12 pt-6 transition-[padding] duration-200 ease-out sm:px-6 sm:pb-16 sm:pt-8 lg:px-8"
-      :class="settingsOpen ? 'xl:pr-[27rem]' : ''"
+
       data-gallery-collection-workspace
     >
       <div class="min-w-0 space-y-5">
-        <PageHeader :title="collection.name" :description="`图片与顺序 · ${collection.itemCount} 张`">
+        <AdminPageTemplate id="gallery-collection-details" icon="i-tabler-photo" :title="collection.name" :description="`图片与顺序 · ${collection.itemCount} 张`">
           <template #actions>
           <div v-if="canManageCollections" class="flex flex-wrap gap-2">
             <ActionFeedbackButton
@@ -721,7 +720,7 @@ async function saveOrder(): Promise<void> {
           </div>
 
           </template>
-        </PageHeader>
+        </AdminPageTemplate>
 
         <UAlert
           v-if="!canReorder"
@@ -761,7 +760,7 @@ async function saveOrder(): Promise<void> {
           @clear-selection="clearMemberSelection"
         >
           <template #view>
-            <CollectionViewToggle
+            <CollectionDisplayOptions
               v-model="viewMode"
               :items="[
                 { key: 'list', label: '列表视图', icon: 'i-tabler-list' },
@@ -862,7 +861,7 @@ async function saveOrder(): Promise<void> {
                 v-if="canManageCollections"
                 class="flex items-center justify-end"
               >
-                <AdminRowActions
+                <AdminActionMenu
                   presentation="overflow"
                   :label="`图片操作：${item.title}`"
                   :items="memberMoreItems(item)"
@@ -942,7 +941,7 @@ async function saveOrder(): Promise<void> {
                         @dragend="endMemberDrag"
                       />
                     </UTooltip>
-                    <AdminRowActions
+                    <AdminActionMenu
                       presentation="overflow"
                       :label="`图片操作：${item.title}`"
                       :items="memberMoreItems(item)"
@@ -960,12 +959,12 @@ async function saveOrder(): Promise<void> {
       </div>
     </main>
 
-    <EditorInspector v-model:open="settingsOpen" title="专题设置">
-      <template #default="{ docked }">
+    <USlideover v-model:open="settingsOpen" title="专题设置" :ui="{ content: 'w-full max-w-lg' }">
+      <template #body>
         <div
           class="min-w-0"
           data-gallery-collection-inspector
-          :data-inspector-mode="docked ? 'docked' : 'overlay'"
+          data-inspector-mode="overlay"
         >
           <UTabs
             v-model="settingsSection"
@@ -1133,7 +1132,7 @@ async function saveOrder(): Promise<void> {
           @click="saveMetadata"
         />
       </template>
-    </EditorInspector>
+    </USlideover>
 
     <UModal
       v-if="canManageCollections"

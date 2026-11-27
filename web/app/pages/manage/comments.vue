@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ManagePage } from "@yueli/ui/admin";
+import { AdminCommentsTemplate, AdminPageTemplate } from "@yueli/ui/templates";
+
 import {
   createCollectionRouteQueryCodec,
   createJsonCollectionQueryPolicy,
@@ -7,7 +8,6 @@ import {
 } from "@yueli/ui/collection";
 import { useVueCollectionWorkflow } from "@yueli/ui/collection/vue";
 import { createVueRouterCollectionQuerySync } from "@yueli/ui/collection/vue-router";
-import { CommentModerationCollection, CommentModerationToolbar } from "@yueli/ui/comments/admin";
 import type {
   CommentModerationCollectionActions,
   CommentModerationCollectionModel,
@@ -468,19 +468,15 @@ const moderationActions: CommentModerationCollectionActions = {
 </script>
 
 <template>
-  <ManagePage id="comments" title="评论" icon="i-tabler-messages" class="[&_[data-manage-page-actions]]:w-full [&_[data-manage-page-actions]]:min-w-0 md:[&_[data-manage-page-actions]]:w-auto md:[&_[data-manage-page-actions]]:max-w-full">
-    <CommentModerationCollection
+  <div class="space-y-4">
+    <AdminCommentsTemplate id="comments" title="评论" icon="i-tabler-messages" class="[&_[data-manage-page-actions]]:w-full [&_[data-manage-page-actions]]:min-w-0 md:[&_[data-manage-page-actions]]:w-auto md:[&_[data-manage-page-actions]]:max-w-full"
       layout="columns"
       external-controls
       :model="moderationModel"
       :actions="moderationActions"
       :format-date="formatDate"
     >
-      <template #navigation>
-        <div data-admin-collection-tools>
-          <CommentModerationToolbar :model="moderationModel" :actions="moderationActions" />
-        </div>
-      </template>
+
       <template #bulk-actions>
         <USelect
           v-model="batchAction"
@@ -500,7 +496,7 @@ const moderationActions: CommentModerationCollectionActions = {
         />
       </template>
 
-    </CommentModerationCollection>
+    </AdminCommentsTemplate>
 
     <div
       v-if="batchResult"
@@ -524,5 +520,5 @@ const moderationActions: CommentModerationCollectionActions = {
         </div>
       </template>
     </UModal>
-  </ManagePage>
+  </div>
 </template>

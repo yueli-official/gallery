@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AdminConsoleLayout } from "@yueli/ui/templates";
 import type {
   AdminNavigationItem,
   AdminSearchGroup,
@@ -203,7 +204,7 @@ const { loggedIn: headerLoggedIn } = useAuth();
 </script>
 
 <template>
-  <YAdminConsoleLayout
+  <AdminConsoleLayout
     :class="{ 'yueli-admin-branded': !immersive }"
     :navigation="navigation"
     :search-groups="searchGroups"
@@ -228,5 +229,5 @@ const { loggedIn: headerLoggedIn } = useAuth();
       />
     </template>
     <slot />
-  </YAdminConsoleLayout>
+  </AdminConsoleLayout>
 </template>

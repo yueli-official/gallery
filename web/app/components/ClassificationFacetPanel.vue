@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { AdminRowActions } from "@yueli/ui/admin";
+import AdminActionMenu from "~/components/AdminActionMenu.vue";
+
 import { classificationFamilies } from "~/utils/classification-tree";
 import type {
   GalleryClassificationCatalogFacet,
@@ -148,7 +149,7 @@ function valueMore(item: GalleryClassificationCatalogNode) {
               size="xs"
               @click="emit('createValue', facet)"
             />
-            <AdminRowActions
+            <AdminActionMenu
               v-if="canGovern"
               :items="facetMore(facet)"
               :label="`更多维度操作：${facet.name}`"
@@ -180,7 +181,7 @@ function valueMore(item: GalleryClassificationCatalogNode) {
           <p class="min-w-0 truncate text-xs text-muted">{{ value.slug }}</p>
           <div class="flex items-center gap-1">
             <UButton v-if="canGovern && facet.slug === 'work' && !value.parentId && value.status === 'active'" label="新增角色" icon="i-tabler-plus" color="neutral" variant="ghost" size="xs" @click="emit('createValue', facet, value.id)" />
-            <AdminRowActions
+            <AdminActionMenu
               v-if="canGovern"
               :items="valueMore(value)"
               :label="`更多维度值操作：${value.name}`"

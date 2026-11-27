@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CollectionPagination } from "@yueli/ui/collection/pattern";
+import { Pagination } from "@yueli/ui/base";
+
 import type { GalleryImagePage } from "~/types/gallery";
 import type { GalleryCatalogSort, GalleryCatalogState } from "~/utils/catalog";
 const route = useRoute();
@@ -82,7 +83,7 @@ async function save() {
    <UAlert v-else-if="error" color="error" variant="subtle" title="图片没有加载成功"><template #actions><UButton label="重试" @click="refresh()" /></template></UAlert>
    <div v-else-if="!data?.items.length" class="catalog-empty"><UIcon name="i-tabler-photo-search" /><h2>{{ refinements.length ? '没有符合条件的图片' : '还没有公开图片' }}</h2><p>{{ refinements.length ? '减少一些条件，再看看。' : '从投稿开始收集第一张图片。' }}</p><UButton v-if="refinements.length" label="清除筛选" variant="outline" @click="catalog.clear()" /><UButton v-else to="/submit" label="投稿图片" variant="outline" /></div>
    <GalleryImageGrid v-else :items="data.items" priority :view="state.view" />
-   <CollectionPagination v-if="data && data.total > data.size" :model-value="data.page" :total-pages="galleryPageCount(data)" @update:model-value="catalog.setPage" />
+   <Pagination v-if="data && data.total > data.size" :total="galleryPageCount(data)" :items-per-page="1" :page="data.page" @update:page="catalog.setPage" />
   </section>
   <aside v-if="filtersOpen" class="catalog-desktop-inspector" aria-label="图片筛选"><GalleryFilterInspector :categories="data?.categories || []" :facets="data?.facets || []" :tags="data?.tags || []" :selected-categories="selectedCategories" :selected-facets="selectedFacets" :selected-tag="selectedTag" :match-all="state.matchAll" :orientation="state.orientation" :min-long-edge="state.minLongEdge" @category="category" @facet="facet" @tag="tag" @technical="technical" @close="filtersOpen = false" /></aside>
   <USlideover v-model:open="mobileOpen" title="图片筛选"><template #body><GalleryFilterInspector embedded :categories="data?.categories || []" :facets="data?.facets || []" :tags="data?.tags || []" :selected-categories="selectedCategories" :selected-facets="selectedFacets" :selected-tag="selectedTag" :match-all="state.matchAll" :orientation="state.orientation" :min-long-edge="state.minLongEdge" @category="category" @facet="facet" @tag="tag" @technical="technical" @close="mobileOpen = false" /></template></USlideover>

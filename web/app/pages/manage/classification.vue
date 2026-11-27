@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ManagePage, TabbedSurface } from "@yueli/ui/admin";
+import { AdminPageTemplate } from "@yueli/ui/templates";
+import AdminTabsPanel from "~/components/AdminTabsPanel.vue";
+
 import { SkeletonList } from "~/utils/manageComponents";
 import { classificationMutationErrorMessage } from "~/utils/classificationMutation";
 import { classificationFamilies, classificationPath } from "~/utils/classification-tree";
@@ -573,7 +575,7 @@ async function reviewTagProposal(
 </script>
 
 <template>
-  <ManagePage id="classification" title="分类与维度" icon="i-tabler-category">
+  <AdminPageTemplate id="classification" title="分类与维度" icon="i-tabler-category">
     <template #actions>
       <UButton
         v-if="canGovern && section === 'categories'"
@@ -595,7 +597,7 @@ async function reviewTagProposal(
       />
     </template>
 
-    <TabbedSurface
+    <AdminTabsPanel
       v-model="section"
       :items="tabs"
       navigation-label="分类治理"
@@ -683,7 +685,7 @@ async function reviewTagProposal(
           />
         </div>
       </div>
-    </TabbedSurface>
+    </AdminTabsPanel>
 
     <USlideover v-model:open="createOpen" :title="createTitle" :dismissible="!creating && !visualBusy" :close="!creating && !visualBusy">
       <template #body>
@@ -762,5 +764,5 @@ async function reviewTagProposal(
       @delete-all="confirmDeleteAllRelated"
       @execute="executePreview"
     />
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { AdminTrendChart } from "@yueli/ui/admin";
+import { TrendChart } from "@yueli/ui/base";
+
 import type { GalleryAdminTrafficPoint } from "~/types/gallery";
 
 const props = defineProps<{ points: readonly GalleryAdminTrafficPoint[] }>();
@@ -12,7 +13,7 @@ const trendPoints = computed(() => props.points.map((point) => ({
 </script>
 
 <template>
-  <AdminTrendChart
+  <TrendChart
     data-gallery-dashboard-trend-chart
     :points="trendPoints"
     metric-label="收藏"
