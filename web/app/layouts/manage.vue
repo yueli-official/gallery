@@ -23,7 +23,6 @@ const currentLabel = computed(() => {
   if (route.path.startsWith("/manage/classification")) return "分类与维度";
   if (route.path.startsWith("/manage/cases")) return "处理单";
   if (route.path.startsWith("/manage/discovery")) return "站点设置";
-  if (route.path.startsWith("/manage/assets")) return "资源引用";
   if (route.path.startsWith("/manage/authorization")) return "权限与申请";
   return "控制台";
 });
@@ -137,17 +136,6 @@ const navigation = computed<readonly AdminNavigationItem[]>(() => [
           icon: "i-tabler-settings",
           to: "/manage/discovery",
           active: active("/manage/discovery"),
-          onSelect: closeSidebar,
-        },
-      ]
-    : []),
-  ...(can("gallery.asset_settings.manage")
-    ? [
-        {
-          label: "资源引用",
-          icon: "i-tabler-database-cog",
-          to: "/manage/assets",
-          active: active("/manage/assets"),
           onSelect: closeSidebar,
         },
       ]

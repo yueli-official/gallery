@@ -22,7 +22,6 @@ const managementCapabilities = [
   "gallery.case.read",
   "gallery.case.resolve",
   "gallery.discovery.read",
-  "gallery.asset_settings.manage",
   "authorization.manage",
 ] as const;
 

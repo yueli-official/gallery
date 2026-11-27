@@ -17,7 +17,6 @@ const managementRoutes = [
   "/manage/classification",
   "/manage/cases",
   "/manage/discovery",
-  "/manage/assets",
   "/manage/authorization",
 ] as const;
 
@@ -790,37 +789,6 @@ export function registerManagementSuite(product: string) {
         }
       });
 
-      test("资源策略可以选择获授权的存储后端", async ({ browser }) => {
-        const context = await loginE2E(browser, {
-          viewport: { width: 1440, height: 900 },
-        });
-        const page = await authenticatedPage(context, site.url);
-        const errors = capturePageFailures(page);
-        try {
-          await page.goto(new URL("/manage/assets", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-          await page.locator("[data-asset-registration-edit]").click();
-
-          const backend = page.locator("[data-asset-storage-backend]");
-          await expect(backend).toBeVisible();
-          await expect(backend).toBeEnabled();
-          await backend.click();
-          await expect(
-            page.getByRole("option", { name: / · blog$/ }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole("option", { name: "本地存储 · local" }),
-          ).toBeVisible();
-          await page.keyboard.press("Escape");
-          await page.getByRole("button", { name: "取消", exact: true }).click();
-          expect(errors).toEqual([]);
-        } finally {
-          await context.close();
-        }
-      });
-
       test("站点设置保存后持久化且测试结束恢复原值", async ({ browser }) => {
         const context = await loginE2E(browser);
         const page = await authenticatedPage(context, site.url);
@@ -1409,33 +1377,6 @@ export function registerManagementSuite(product: string) {
               collectionURL,
               originalName,
             ).catch(() => undefined);
-          await context.close();
-        }
-      });
-
-      test("资源策略展示消费者注册且不提供第二套配置入口", async ({
-        browser,
-      }) => {
-        const context = await loginE2E(browser, {}, undefined, site.url);
-        const page = await context.newPage();
-        try {
-          await page.goto(new URL("/manage/assets", site.url).toString(), {
-            waitUntil: "networkidle",
-          });
-          await expect(
-            page.getByRole("heading", { name: "资源策略", exact: true }),
-          ).toBeVisible();
-          await expect(
-            page.locator("[data-asset-registration-summary]"),
-          ).toBeVisible();
-          await expect(
-            page.getByText("gallery-submission", { exact: true }),
-          ).toBeVisible();
-          await expect(page.getByRole("button", { name: "保存" })).toHaveCount(
-            0,
-          );
-          await expect(page.getByLabel("站点名称")).toHaveCount(0);
-        } finally {
           await context.close();
         }
       });

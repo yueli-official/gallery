@@ -236,13 +236,6 @@
         "actions": [{ "role": "tab", "name": "发现" }]
       },
       {
-        "key": "manage-assets",
-        "path": "/manage/assets",
-        "readySelector": "text=gallery-submission",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"]
-      },
-      {
         "key": "manage-authorization",
         "path": "/manage/authorization",
         "readySelector": "[data-manage-surface=authorization]",

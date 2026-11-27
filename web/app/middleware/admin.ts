@@ -11,10 +11,6 @@ const routeCapabilities: Array<{
     capabilities: ["authorization.manage"],
   },
   {
-    matches: (path) => path === "/manage/assets",
-    capabilities: ["gallery.asset_settings.manage"],
-  },
-  {
     matches: (path) => path === "/manage/discovery",
     capabilities: ["gallery.discovery.read", "gallery.discovery.manage"],
   },
@@ -103,10 +99,6 @@ const managementLandingPages = [
   {
     path: "/manage/discovery",
     capabilities: ["gallery.discovery.read", "gallery.discovery.manage"],
-  },
-  {
-    path: "/manage/assets",
-    capabilities: ["gallery.asset_settings.manage"],
   },
   { path: "/manage/authorization", capabilities: ["authorization.manage"] },
 ] as const;
