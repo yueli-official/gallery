@@ -4,6 +4,8 @@ export const GALLERY_UPLOAD_ACCEPT =
   ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
 export const GALLERY_UPLOAD_FORMAT_LABEL = "JPEG、PNG 和 WebP";
 
+export class GalleryImagePreparationError extends Error {}
+
 const allowedExtensions = new Set([
   "jpg",
   "jpeg",

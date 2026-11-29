@@ -1,4 +1,4 @@
-import { getApiFailure, resolveFailureFeedback } from "@yueli/http-runtime";
+import { getApiFailure, resolveFailureFeedback, type FailureText, type SolutionSelector, type SolutionSnapshot } from "@yueli/http-runtime";
 import {
   galleryFailurePresentation,
   type GalleryFailureCode,
@@ -25,6 +25,18 @@ const messages: Record<GalleryFailureCode, string> = {
   "gallery.request.body_too_large": "提交内容过大，请减少后重试。",
   "gallery.not_authenticated": "请先登录后再继续。",
 };
+const assetMessages: Readonly<Record<string, FailureText>> = {
+  "asset.image_process.invalid_request": { message: "图片处理失败。", recovery: "请重新导出为静态 JPEG、PNG 或 WebP 后再上传。" },
+  "asset.finalize.mismatch": { message: "未能校验上传的图片。", recovery: "请重新上传。" },
+  "asset.finalize.pixels_too_large": { message: "图片分辨率超出限制。", recovery: "请缩小后重新上传。" },
+  "asset.derive.too_large": { message: "图片分辨率超出处理限制。", recovery: "请缩小后重新上传。" },
+  "asset.upload.too_large": { message: "图片文件超过上传大小限制。", recovery: "请压缩后重新上传。" },
+  "asset.upload.invalid_type": { message: "图片格式不受支持。", recovery: "请改用静态 JPEG、PNG 或 WebP。" },
+  "asset.upload.token_invalid": { message: "本次上传已失效。", recovery: "请重新上传。" },
+  "asset.draft.unavailable": { message: "图片草稿已失效。", recovery: "请重新开始草稿后再上传。" },
+  "asset.forbidden": { message: "当前账号没有上传这张图片的权限。" },
+  "asset.storage_backend_unhealthy": { message: "图片存储暂时不可用。", recovery: "请稍后重试。" },
+};
 export function galleryFailureCode(reason: unknown) {
   return getApiFailure(reason)?.code || "";
 }
@@ -32,13 +44,19 @@ export function galleryFailureFeedback(
   reason: unknown,
   fallback: string,
   fields?: Readonly<Record<string, string>>,
+  guidance?: { snapshot: SolutionSnapshot; locale: string; context: SolutionSelector },
 ) {
   return resolveFailureFeedback(reason, {
     fallback,
     fields,
-    resolveText(code) {
+    guidance,
+    resolveText(code, params) {
       if (Object.hasOwn(galleryFailurePresentation, code))
         return { message: messages[code as GalleryFailureCode] };
+      if (code === "asset.image_process.invalid_request" && params.reason === "unsupported_color_profile") {
+        return { message: "这张图片的色彩配置不受支持。", recovery: "请重新导出为 sRGB 后再上传。" };
+      }
+      if (Object.hasOwn(assetMessages, code)) return assetMessages[code]!;
       if (code === "common.validation_failed")
         return { message: "填写的信息不符合要求，请检查后重试。" };
       if (code === "common.unauthorized")
@@ -71,7 +89,7 @@ export function galleryFailureMessage(
   fallback = "请求未完成，请稍后重试。",
 ) {
   const feedback = galleryFailureFeedback(reason, fallback);
-  return [feedback.message, ...feedback.summary].join(" ");
+  return [feedback.message, ...feedback.summary, feedback.recovery].filter(Boolean).join(" ");
 }
 
 export interface GalleryOperationFailure {

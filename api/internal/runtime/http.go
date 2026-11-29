@@ -2,11 +2,13 @@ package runtime
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
 	"time"
 
 	"github.com/gogf/gf/v2/net/ghttp"
+	"github.com/yueli-official/foundation/go/diagnostics"
 	goframeapi "github.com/yueli-official/foundation/go/goframe/api"
 	"github.com/yueli-official/foundation/go/goframe/ratelimit"
 	"github.com/yueli-official/gallery/api/internal/galleryerr"
@@ -15,11 +17,19 @@ import (
 const defaultRateLimitPerMinute = 600
 
 func MustAPIMiddleware(limiter *ratelimit.Limiter) *goframeapi.Middleware {
+	recorder, err := diagnostics.NewRecorder("gallery", os.Getenv("SERVICE_VERSION"), slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	if err != nil {
+		panic(err)
+	}
 	options := goframeapi.Options{
 		TraceHeader: traceHeader,
 		RateLimited: galleryerr.DescriptorRateLimited,
 		Validation:  galleryerr.DescriptorValidation,
 		Internal:    galleryerr.DescriptorInternal,
+		Diagnostics: recorder,
+		OperationID: func(request *ghttp.Request) string {
+			return request.Header.Get(diagnostics.OperationHeader)
+		},
 	}
 	if limiter != nil {
 		options.Limiter = limiter

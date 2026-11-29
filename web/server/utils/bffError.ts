@@ -11,7 +11,7 @@ const statuses: Record<number, GalleryFailureCode> = {
   502: "gallery.gateway.unavailable",
   504: "gallery.gateway.timeout",
 };
-export function sanitizeBffError(error: unknown, traceId = randomUUID()) {
+export function sanitizeBffError(error: unknown, traceId = randomUUID().replaceAll("-", "")) {
   const raw =
     error && typeof error === "object"
       ? Number((error as { statusCode?: unknown }).statusCode)

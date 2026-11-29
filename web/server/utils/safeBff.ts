@@ -7,7 +7,8 @@ export function withSafeBffErrors(
     try {
       return await handler(event);
     } catch (error) {
-      const safe = sanitizeBffError(error);
+      const candidate = event.context.yueliDiagnosticTraceId;
+      const safe = sanitizeBffError(error, typeof candidate === "string" ? candidate : undefined);
       setResponseStatus(event, safe.status);
       setResponseHeader(event, "content-type", "application/problem+json");
       setResponseHeader(event, "x-trace-id", safe.traceId);

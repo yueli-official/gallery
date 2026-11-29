@@ -209,6 +209,7 @@ const { loggedIn: headerLoggedIn } = useAuth();
     :navigation="navigation"
     :search-groups="searchGroups"
     :messages="messages"
+    :ui="{ sidebarContent: 'w-4/5 max-w-xs' }"
     storage-key="gallery-manage"
     main-id="manage-main"
     :brand-label="brand"

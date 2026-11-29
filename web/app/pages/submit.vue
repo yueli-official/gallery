@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import {AssetDraftNotice} from '@yueli/asset-nuxt/components';
+import { createBrowserUUID } from "@yueli/nuxt-runtime/runtime";
+import { FailureNotice } from "@yueli/ui/feedback/pattern";
+import type { SolutionSnapshot } from "@yueli/http-runtime";
 import type { GallerySubmission, GallerySubmissionOptions } from "~/types/gallery";
 import type { GallerySubmissionEditor } from "~/types/submission-editor";
 import { GALLERY_UPLOAD_ACCEPT, GALLERY_UPLOAD_BATCH_LIMIT, GALLERY_UPLOAD_FORMAT_LABEL, galleryUploadAnimationError, galleryUploadFileError } from "~/utils/galleryUpload";
 import { applyGallerySubmissionDefaults } from "~/utils/gallerySubmissionBatch";
 import { gallerySubmissionFailure } from "~/utils/gallerySubmissionFailure";
 import { galleryDraftKey } from "~/utils/clientId";
+import type { GalleryUploadStage } from "~/composables/useGalleryAssetUpload";
 type QueueStatus = "ready" | "uploading" | "submitting" | "completed" | "duplicate" | "failed";
-interface QueueItem extends GallerySubmissionEditor { id:string; file:File; previewUrl:string; customized:boolean; status:QueueStatus;progress:number;error:string;assetId:string;submission?:GallerySubmission }
+type SubmissionStage = GalleryUploadStage | "submit";
+interface QueueItem extends GallerySubmissionEditor { id:string; file:File; previewUrl:string; customized:boolean; status:QueueStatus;progress:number;failure:ReturnType<typeof gallerySubmissionFailure> | null;assetId:string;operationId?:string;failureStage?:SubmissionStage;submission?:GallerySubmission }
 const { loggedIn, login } = useAuth();
 const { isAdministrator } = useGalleryMe();
 const { call } = useGalleryApi();
 const { upload,draft } = useGalleryAssetUpload('gallery-submission-queue');
+const { data: guidance, refresh: refreshGuidance } = useLazyFetch<SolutionSnapshot>("/api/gallery/diagnostic-guidance", { server: false });
+const build = useRuntimeConfig().public.diagnosticsBuild;
 const { data: options, error: optionsError, refresh: refreshOptions } = await useFetch<GallerySubmissionOptions>("/api/gallery/submission-options");
 const submissionsOpen = computed(() => Boolean(options.value && (loggedIn.value
   ? isAdministrator.value || options.value.memberSubmissionsEnabled
@@ -32,6 +39,7 @@ const focused = computed(() => queue.value.find(item => item.id === editingId.va
 const focusedModel = computed<GallerySubmissionEditor>({ get: () => focused.value!, set: value => {if (focused.value) Object.assign(focused.value,value,{customized:true});} });
 const counts = computed(() => ({ ready:queue.value.filter(item=>item.status==='ready').length,failed:queue.value.filter(item=>item.status==='failed').length,completed:queue.value.filter(item=>item.status==='completed').length }));
 const statusLabels:Record<QueueStatus,string>={ready:"待提交",uploading:"上传中",submitting:"提交中",completed:"已提交",duplicate:"已存在",failed:"失败"};
+const stageLabels: Record<SubmissionStage, string> = { prepare:"准备图片", draft:"准备草稿", init:"初始化上传", transfer:"传输图片", finalize:"处理图片", submit:"提交审核" };
 function terminal(item:QueueItem){return item.status==='completed'||item.status==='duplicate';}
 function valid(item:QueueItem){return Boolean(item.title.trim() && item.primaryCategoryId) && Boolean(options.value) && options.value!.facets.every(group=>{const n=(group.slug==='scene'?item.sceneValueIds:item.facetValues[group.id]||[]).length;return n>=group.minValues && n<=group.maxValues;});}
 const validMetadata = computed(() => queue.value.filter(item=>!terminal(item)).every(valid));
@@ -43,7 +51,7 @@ async function addFiles(files:File[]) {
   if(queue.value.some(item=>item.file.name===file.name&&item.file.size===file.size&&item.file.lastModified===file.lastModified))continue;
   const failure=galleryUploadFileError(file)||await galleryUploadAnimationError(file);
   if(failure){errors.value.push(`${file.name}：${failure}`);continue;}
-  const item:QueueItem={...JSON.parse(JSON.stringify(defaults.value)),id:galleryDraftKey(),title:defaults.value.title.trim()||file.name.replace(/\.[^.]+$/,""),file,previewUrl:URL.createObjectURL(file),customized:false,status:"ready",progress:0,error:"",assetId:""};
+  const item:QueueItem={...JSON.parse(JSON.stringify(defaults.value)),id:galleryDraftKey(),title:defaults.value.title.trim()||file.name.replace(/\.[^.]+$/,""),file,previewUrl:URL.createObjectURL(file),customized:false,status:"ready",progress:0,failure:null,assetId:""};
   queue.value.push(item);if(!editingId.value)editingId.value=item.id;
  }
 }
@@ -52,14 +60,41 @@ function drop(event:DragEvent){void addFiles([...(event.dataTransfer?.files||[])
 function removeItem(id:string){const index=queue.value.findIndex(item=>item.id===id);if(index<0||running.value)return;URL.revokeObjectURL(queue.value[index]!.previewUrl);queue.value.splice(index,1);if(editingId.value===id)editingId.value=queue.value[0]?.id||"";}
 function applyDefaults(){for(const item of queue.value){if(terminal(item))continue;applyGallerySubmissionDefaults(item,defaults.value);item.facetValues=JSON.parse(JSON.stringify(defaults.value.facetValues));}batch.value=false;}
 function body(item:QueueItem){const title=item.title.trim();return {assetId:item.assetId,title,description:item.description.trim(),sourceUrl:item.sourceUrl.trim(),altText:title,categoryIds:[item.primaryCategoryId],primaryCategoryId:item.primaryCategoryId,tags:item.tags.split(/[,，]/).map(value=>value.trim()).filter(Boolean),facets:(options.value?.facets||[]).map(group=>({facetId:group.id,valueIds:group.slug==='scene'?item.sceneValueIds:item.facetValues[group.id]||[]})).filter(group=>group.valueIds.length)};}
+function observe(item: QueueItem, stage: GalleryUploadStage | "submit", status: 200 | 400) {
+ const failure = status === 400 ? item.failure : null;
+ void $fetch("/api/gallery/submission-observation", {
+  method: "POST", retry: 0, timeout: 1500,
+  body: {
+   operationId: item.operationId, stage, status, traceId: failure?.technical?.traceId,
+   code: failure?.technical?.code, solutionId: failure?.solution?.id, solutionRevision: failure?.solution?.revision,
+  },
+ }).catch(() => undefined);
+}
 async function run(status:'ready'|'failed'){
  if(running.value||!validMetadata.value||!submissionsOpen.value)return;running.value=true;
+ const currentGuidance = refreshGuidance();
  try {for(const item of queue.value.filter(item=>item.status===status)){
-  item.error="";
+  item.failure=null;
+  const operationId = item.operationId ??= createBrowserUUID().replaceAll("-", "");
+  let stage: SubmissionStage = "prepare";
   try {
-   if(!item.assetId){item.status="uploading";item.assetId=(await upload(item.file,value=>item.progress=value)).id;}
-   item.status="submitting";item.submission=(await call<{submission:GallerySubmission}>("/submissions",{method:"POST",body:body(item)})).submission;item.status="completed";item.progress=100;
-  }catch(reason){const failure=gallerySubmissionFailure(reason);item.status=failure.kind==='already-submitted'?"duplicate":"failed";item.error=failure.message;}
+   if(!item.assetId){item.status="uploading";item.assetId=(await upload(item.file,value=>item.progress=value,{ operationId, setStage: value => {
+    stage = value;
+    if (value === "init") observe(item, "prepare", 200);
+   } })).id;}
+   stage="submit";
+   item.status="submitting";item.submission=(await call<{submission:GallerySubmission}>("/submissions",{method:"POST",body:body(item),operationId})).submission;item.status="completed";item.progress=100;
+  }catch(reason){
+   await currentGuidance;
+   const failure=gallerySubmissionFailure(reason,item.status==='uploading'?"upload":"submission",
+    guidance.value ? { snapshot: guidance.value, locale: "zh-CN", context: { site: "gallery", stage, build } } : undefined);
+   item.status=failure.kind==='already-submitted'?"duplicate":"failed";
+   item.failure=failure;
+   if (item.status === "failed") {
+    item.failureStage = stage;
+    observe(item, stage, 400);
+   }
+  }
  }}finally{running.value=false;}
 }
 onBeforeUnmount(()=>queue.value.forEach(item=>URL.revokeObjectURL(item.previewUrl)));
@@ -79,7 +114,13 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
     <div class="submission-drop" @dragover.prevent @drop.prevent="drop"><UIcon name="i-tabler-photo-plus" /><div><p>可拖入图片</p><small>{{ GALLERY_UPLOAD_FORMAT_LABEL }} · 每批最多 {{ batchLimit }} 张 · 单张不超过 20 MiB<span> · 每 24 小时最多 {{ dailyLimit }} 张</span><span v-if="!loggedIn && options && options.guestSubmissionHourlyLimit < dailyLimit"> · 每小时最多 {{ options.guestSubmissionHourlyLimit }} 张</span></small></div><UButton label="选择图片" icon="i-tabler-folder-open" variant="outline" :disabled="running||queue.length>=batchLimit" @click="fileInput?.click()" /><input ref="fileInput" type="file" multiple :accept="GALLERY_UPLOAD_ACCEPT" :disabled="running" class="sr-only" aria-label="选择投稿图片" @change="chooseFiles" /></div>
     <UAlert v-if="errors.length" color="warning" title="部分文件没有加入" class="mt-4"><template #description><ul><li v-for="message in errors" :key="message">{{ message }}</li></ul></template></UAlert>
     <div v-if="queue.length" class="submission-queue-heading"><h2>文件队列 <span>· {{ queue.length }} 张</span></h2><UButton label="批量设置" icon="i-tabler-adjustments-horizontal" color="neutral" variant="outline" size="sm" :disabled="running||!queue.length" @click="void (batch = true)" /></div>
-    <div v-if="queue.length" class="submission-cards"><article v-for="item in queue" :key="item.id" :class="{editing:editingId===item.id&&!batch}" class="submission-card"><button type="button" class="submission-card-select" :aria-label="`编辑图片：${item.title}`" @click="editingId=item.id;batch=false"><img :src="item.previewUrl" :alt="item.title" /><div class="submission-card-copy"><h3>{{ item.title }}</h3><p>{{ statusLabels[item.status] }}<span v-if="item.status==='uploading'"> · {{ item.progress }}%</span></p></div></button><UButton icon="i-tabler-x" color="neutral" variant="ghost" :ui="{ base: 'size-8 justify-center p-0' }" :aria-label="`移除文件：${item.file.name}`" :disabled="running" class="submission-remove" @click="removeItem(item.id)" /><p v-if="item.error" class="submission-error" role="alert">{{ item.error }}</p></article></div>
+    <div v-if="queue.length" class="submission-cards"><article v-for="item in queue" :key="item.id" :class="{editing:editingId===item.id&&!batch, 'has-failure': item.status === 'failed' && item.failure}" class="submission-card"><button type="button" class="submission-card-select" :aria-label="`编辑图片：${item.title}`" @click="editingId=item.id;batch=false"><img :src="item.previewUrl" :alt="item.title" /><div class="submission-card-copy"><h3>{{ item.title }}</h3><p>{{ statusLabels[item.status] }}<span v-if="item.status==='uploading'"> · {{ item.progress }}%</span></p></div></button><UButton icon="i-tabler-x" color="neutral" variant="ghost" :ui="{ base: 'size-8 justify-center p-0' }" :aria-label="`移除文件：${item.file.name}`" :disabled="running" class="submission-remove" @click="removeItem(item.id)" />
+     <FailureNotice v-if="item.failure && item.status === 'failed'" impact="elevated" class="mx-2 mb-2"
+      :message="item.failure.message" :recovery="item.failure.recovery" :help-url="item.failure.solution?.helpUrl"
+      :reference="item.failure.technical?.traceId || item.operationId" :code="item.failure.technical?.code"
+      :stage="item.failureStage ? stageLabels[item.failureStage] : undefined" />
+     <p v-else-if="item.failure" class="submission-error" role="status">{{ item.failure.message }}</p>
+    </article></div>
    </section>
    <aside v-if="queue.length" class="submission-inspector"><div class="submission-inspector-heading"><h2>{{ batch ? '批量设置' : '图片信息' }}</h2><UButton v-if="batch" label="返回逐张编辑" color="neutral" variant="ghost" size="xs" @click="void (batch=false)" /><span v-else-if="focused">{{ queue.indexOf(focused)+1 }} / {{ queue.length }}</span></div><p v-if="batch" class="submission-help">批量设置会覆盖待提交图片的对应字段。</p><GallerySubmissionFields v-if="batch" v-model="defaults" :options="options" :disabled="running" batch /><GallerySubmissionFields v-else-if="focused" v-model="focusedModel" :options="options" :disabled="running||terminal(focused)" /><UButton v-if="batch" label="应用到待提交图片" variant="outline" block class="mt-4" :disabled="running" @click="applyDefaults" /></aside>
   </div>
@@ -116,6 +157,9 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
   .submission-card-copy { padding: .35rem .45rem; }
   .submission-card-copy p { margin-top: .15rem; }
   .submission-error { overflow-wrap: anywhere; }
+  .submission-card.has-failure { grid-column: 1 / -1; }
+  .submission-card.has-failure .submission-card-select { display: flex; align-items: center; gap: .5rem; padding: .35rem 2.25rem .35rem .35rem; }
+  .submission-card.has-failure .submission-card-select img { width: 3.25rem; height: 3.25rem; flex-shrink: 0; }
   .submission-inspector { position: static; max-height: none; }
   .submission-footer { align-items: flex-start; }
   .submission-footer > div:first-child { max-width: 48%; }

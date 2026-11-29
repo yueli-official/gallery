@@ -4,6 +4,7 @@ import {
   gallerySubmissionErrorMessage,
 } from "../app/utils/gallerySubmissionFailure";
 import { remoteFailure } from "./http-failure-fixture";
+import { GalleryImagePreparationError } from "../app/utils/galleryUpload";
 const network = {
   failure: {
     kind: "network",
@@ -27,6 +28,16 @@ describe("Gallery submission failure", () => {
     expect(
       gallerySubmissionErrorMessage(new Error("gallery.upstream_failed")),
     ).toBe("投稿未完成，请稍后重试。");
+    expect(
+      gallerySubmissionFailure(remoteFailure("asset.image_process.invalid_request", 400), "upload"),
+    ).toMatchObject({
+      kind: "retryable",
+      message: expect.stringContaining("图片处理失败"),
+      recovery: expect.stringContaining("重新导出"),
+      technical: { code: "asset.image_process.invalid_request", traceId: "test-trace" },
+    });
+    expect(gallerySubmissionFailure(new GalleryImagePreparationError(), "upload").message)
+      .toContain("浏览器无法处理");
   });
   it("treats an explicit duplicate as already submitted and leaves uncertain requests retryable", () => {
     expect(

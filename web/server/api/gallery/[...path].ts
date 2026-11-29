@@ -5,6 +5,7 @@ const guestScopedPath = "/api/gallery/me/";
 
 const galleryBff = createBffHandler({
   mountPath: "/api/gallery",
+  diagnosticService: "gallery-gateway",
   resolveTarget({ event }) {
     const configured = new URL(String(useRuntimeConfig(event).apiBase));
     if (

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "baselineSha256": "b59d4587b0899a6879d693e34f552fae28845b87330448a6760eeef4848c1dab",
+  "baselineSha256": "bc0237526748bfcdd8f676e25138e212e397c23f7b37c745f089a5659487404f",
   "packages": {
     "@yueli/asset-nuxt": {
       "repository": "asset",
-      "version": "0.7.1-preview.20261128.ui-templates.2",
-      "sha256": "6755636bf3f65db11ddcd852d5881bc2b210fd8accc2bee16a29875125a0e321"
+      "version": "0.8.0-preview.20261129.diagnostics.5",
+      "sha256": "84c79b6df7991dd374b2b059337b72ea3c18225ba80ebaf60fad6e997c8648e8"
     },
     "@yueli/content-nuxt": {
       "repository": "foundation",
-      "version": "0.3.8-preview.20261128.ui-templates.1",
-      "sha256": "96f416627ca62b62b00cfa2f70f7c9c09609119a836bc9d80dcb800b9ceea09a"
+      "version": "0.3.9-preview.20261129.diagnostics.5",
+      "sha256": "767ebb9a9ea605e92ad567aab8f9b8ed6dcedcd8c0adfc6a1a45e88b7b9d5e43"
     },
     "@yueli/discovery-nuxt": {
       "repository": "foundation",
@@ -19,8 +19,8 @@
     },
     "@yueli/http-runtime": {
       "repository": "foundation",
-      "version": "0.2.2",
-      "sha256": "41e1d8df0932deab75bac792fcfe887cc79ccc87b3f2655195e47687a3b0b1c1"
+      "version": "0.3.0",
+      "sha256": "d11dc1afab980427ce85d0d101ff21460bb27ddec4abce925a4897131492dac7"
     },
     "@yueli/identifier": {
       "repository": "foundation",
@@ -29,13 +29,13 @@
     },
     "@yueli/identity-nuxt": {
       "repository": "identity",
-      "version": "0.3.0-preview.20261127.ui-templates.1",
-      "sha256": "c5c8530586543eec5de04e1f4bffea2f16525427c8a3e748292dc31530399638"
+      "version": "0.4.0-preview.20261129.diagnostics.5",
+      "sha256": "566c09210901ff23d50bc80730eb95fca055904d7c883895daac57727ef360a7"
     },
     "@yueli/nuxt-runtime": {
       "repository": "foundation",
-      "version": "0.1.5-preview.20261125.traffic.1",
-      "sha256": "880bdfd4cf9490ee5dd794fdd33a3366d6f967ad61d9b9a15e45a668ce2f2a6e"
+      "version": "0.2.0",
+      "sha256": "8771b47044f85d30ecea3a5c51107232a4bf4aebec14a5eb3e9814e1a505a239"
     },
     "@yueli/shortlink-nuxt": {
       "repository": "shortlink",
@@ -54,8 +54,8 @@
     },
     "@yueli/ui": {
       "repository": "foundation",
-      "version": "0.16.0-preview.20261117.audit.11",
-      "sha256": "8d80a03ea151293a7bfc824bf9a6c7781be7e027587dfc6be594c58c0b9bcf79"
+      "version": "0.17.0-preview.20261129.diagnostics.5",
+      "sha256": "ff804f02f2c5245ebcc640e77e5c44f052f5f761580c7f1a3fc71b71cba3d90f"
     }
   }
 }

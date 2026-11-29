@@ -669,7 +669,8 @@ async function saveOrder(): Promise<void> {
           idle-label="保存"
           pending-label="保存中"
           success-label="已保存"
-          class="min-h-11 sm:min-h-8"
+          error-label="失败"
+          class="min-h-11 sm:min-h-8 justify-center"
           :disabled="!metadataDirty"
           @click="saveMetadata"
         />
@@ -706,6 +707,8 @@ async function saveOrder(): Promise<void> {
               idle-label="保存顺序"
               pending-label="保存中"
               success-label="已保存"
+              error-label="保存失败"
+              class="justify-center"
               idle-icon="i-tabler-arrows-sort"
               color="neutral"
               variant="outline"
@@ -1127,6 +1130,8 @@ async function saveOrder(): Promise<void> {
           idle-label="保存"
           pending-label="保存中"
           success-label="已保存"
+          error-label="失败"
+          class="justify-center"
           block
           :disabled="!metadataDirty"
           @click="saveMetadata"

@@ -188,6 +188,7 @@ export default defineNuxtConfig({
         process.env.NUXT_PUBLIC_ACCOUNT_URL || "http://localhost:3000",
       siteSlug: process.env.NUXT_PUBLIC_SITE_SLUG || "gallery-main",
       assetNamespace: process.env.NUXT_PUBLIC_ASSET_NAMESPACE || "gallery",
+      diagnosticsBuild: "",
       siteBrand,
     },
   },

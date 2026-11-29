@@ -1,5 +1,13 @@
 import type { HttpMethod, QueryValue, RequestOptions } from "@yueli/http-runtime";
-export interface GalleryApiCallOptions { readonly method?: string; readonly query?: Readonly<Record<string, QueryValue>>; readonly body?: unknown; readonly headers?: HeadersInit; readonly signal?: AbortSignal; readonly timeout?: number; }
+export interface GalleryApiCallOptions {
+  readonly method?: string;
+  readonly query?: Readonly<Record<string, QueryValue>>;
+  readonly body?: unknown;
+  readonly headers?: HeadersInit;
+  readonly signal?: AbortSignal;
+  readonly timeout?: number;
+  readonly operationId?: string;
+}
 function queryFromUrl(search: string) {
   const query: Record<string, string | string[]> = {};
   for (const [name, value] of new URLSearchParams(search)) {
@@ -43,6 +51,7 @@ export function toGalleryApiRequest<T>(
       headers,
       signal: options.signal,
       timeoutMs: options.timeout,
+      operationId: options.operationId,
     },
   };
 }

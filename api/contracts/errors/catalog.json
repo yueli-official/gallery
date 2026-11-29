@@ -1,5 +1,6 @@
 {
   "schemaVersion": "errors.yueli.dev/catalog/v1",
+  "groups": { "gallery.submission": {} },
   "errors": [
     {
       "code": "gallery.abuse_attempt_replayed",
@@ -11,7 +12,8 @@
       "code": "gallery.abuse_unavailable",
       "status": 503,
       "goName": "AbuseUnavailable",
-      "messageKey": "errors.gallery.abuse_unavailable"
+      "messageKey": "errors.gallery.abuse_unavailable",
+      "parent": "gallery.submission"
     },
     {
       "code": "gallery.authorization_unavailable",
