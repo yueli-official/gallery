@@ -30,7 +30,7 @@ useHead({ bodyAttrs: { class: "gallery-public-active" } });
         <GalleryGlobalSearch compact :placeholder="gallerySite?.searchPlaceholder" />
         <div class="gallery-workspace-actions">
           <UColorModeButton class="hidden md:inline-flex" aria-label="切换明暗主题" />
-          <YSiteLauncher />
+          <PublicSiteLauncher />
           <ConsumerAccountControl :trigger-mode="loggedIn ? 'collapsed' : 'inline'" class="hidden md:block" :context-actions="actions" />
         </div>
       </header>
