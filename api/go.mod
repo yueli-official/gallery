@@ -2,14 +2,14 @@ module github.com/yueli-official/gallery/api
 
 go 1.26.0
 
-toolchain go1.26.10
+toolchain go1.27.4
 
 require (
 	github.com/go-jose/go-jose/v4 v4.1.6
 	github.com/gogf/gf/contrib/drivers/pgsql/v2 v2.10.2
 	github.com/gogf/gf/v2 v2.10.3
 	github.com/lib/pq v1.12.3
-	github.com/yueli-official/foundation/go v0.5.1
+	github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.44.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 )

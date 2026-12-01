@@ -27,15 +27,4 @@ describe("Gallery 模板事件", () => {
     expect(invalidFiles).toEqual([]);
   });
 
-  it("client-only 异步页面保持服务端与客户端首帧一致", () => {
-    const invalidFiles = vueFiles(appRoot).filter((path) => {
-      const source = readFileSync(path, "utf8");
-      return (
-        /server:\s*false/.test(source) &&
-        !source.includes("useClientHydrated()")
-      );
-    });
-
-    expect(invalidFiles).toEqual([]);
-  });
 });

@@ -405,7 +405,7 @@ async function requestPreview(command: GalleryClassificationGovernanceCommand) {
     preview.value = response.preview;
   } catch (cause) {
     preview.value = undefined;
-    actionError.value = cause instanceof Error ? cause.message : "治理预览失败";
+    actionError.value = galleryFailureMessage(cause, "无法生成预览，请刷新分类后重试。");
   } finally {
     previewing.value = false;
   }
@@ -519,7 +519,7 @@ async function executePreview() {
         : "分类治理已执行；目录 revision 已更新。";
   } catch (cause) {
     actionError.value =
-      cause instanceof Error ? cause.message : "治理执行失败，请重新预览";
+      galleryFailureMessage(cause, "请刷新分类并重新预览，确认变更是否已生效。");
   } finally {
     executing.value = false;
   }
@@ -567,7 +567,7 @@ async function reviewTagProposal(
       decision === "approve" ? "Tag 提案已批准" : "Tag 提案已拒绝";
   } catch (cause) {
     actionError.value =
-      cause instanceof Error ? cause.message : "Tag 提案处理失败";
+      galleryFailureMessage(cause, "请刷新提案列表，核对处理结果。");
   } finally {
     reviewingProposal.value = "";
   }

@@ -19,9 +19,7 @@ describe("Gallery submission failure", () => {
         remoteFailure("gallery.upstream_failed", 502),
       ),
     ).toBe("图片处理服务暂时不可用，请稍后重试。");
-    expect(gallerySubmissionErrorMessage(network)).toBe(
-      "网络连接失败，请检查网络后重试。",
-    );
+    expect(gallerySubmissionErrorMessage(network)).toMatch(/检查网络.*核对操作结果/);
     expect(
       gallerySubmissionErrorMessage(new Error("SQL password=secret")),
     ).toBe("投稿未完成，请稍后重试。");
@@ -48,7 +46,7 @@ describe("Gallery submission failure", () => {
     });
     expect(gallerySubmissionFailure(network)).toEqual({
       kind: "retryable",
-      message: "网络连接失败，请检查网络后重试。",
+      message: expect.stringMatching(/检查网络.*核对操作结果/),
     });
   });
 });

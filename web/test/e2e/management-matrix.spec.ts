@@ -68,11 +68,9 @@ async function openFirstImageEditor(page: Page): Promise<void> {
     .getByRole("button", { name: /^编辑图片/ })
     .first()
     .click();
-  await expect(page.getByRole("dialog", { name: "编辑图片" })).toBeVisible();
+  await expect(page).toHaveURL(/\/manage\/images\/[^/?]+$/);
   await expect(
-    page
-      .getByRole("dialog", { name: "编辑图片" })
-      .getByRole("textbox", { name: "标题", exact: false }),
+    page.getByRole("textbox", { name: "标题", exact: false }),
   ).toBeVisible();
 }
 
@@ -82,36 +80,30 @@ async function saveImageEditor(page: Page): Promise<void> {
       candidate.request().method() === "PATCH" &&
       /\/api\/gallery\/admin\/images\/[^/?]+$/.test(candidate.url()),
   );
-  await page
-    .getByRole("dialog", { name: "编辑图片" })
-    .getByRole("button", { name: "保存更改", exact: true })
+  await page.getByRole("button", { name: "保存更改", exact: true })
     .click();
   expect((await response).ok()).toBeTruthy();
-  await expect(page.getByRole("dialog", { name: "编辑图片" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "已保存", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "返回图片列表", exact: true }).click();
 }
 
 async function searchManagedImages(page: Page, query: string): Promise<void> {
   const search = page.getByPlaceholder("搜索标题、说明或替代文本…");
   await search.fill(query);
   await search.press("Enter");
-  await expect(page.getByText(query, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: query, exact: true }).first()).toBeVisible();
 }
 
 async function restoreImageTitle(
   page: Page,
-  siteURL: string,
-  temporaryTitle: string,
+  editorURL: string,
   originalTitle: string,
 ): Promise<void> {
-  await page.goto(new URL("/manage/images", siteURL).toString(), {
+  await page.goto(editorURL, {
     waitUntil: "domcontentloaded",
   });
   await settleNuxt(page);
-  await searchManagedImages(page, temporaryTitle);
-  await openFirstImageEditor(page);
-  const title = page
-    .getByRole("dialog", { name: "编辑图片" })
-    .getByRole("textbox", { name: "标题", exact: false });
+  const title = page.getByRole("textbox", { name: "标题", exact: false });
   if ((await title.inputValue()) === originalTitle) return;
   await title.fill(originalTitle);
   await saveImageEditor(page);
@@ -232,6 +224,18 @@ export function registerManagementSuite(product: string) {
         }
       });
 
+      test("已登录管理员从服务端 HTML 进入图片管理", async ({ browser }) => {
+        const context = await loginE2E(browser, { javaScriptEnabled: false }, undefined, site.url);
+        try {
+          const page = await context.newPage();
+          await page.goto(new URL("/manage/images", site.url).href);
+          await expect(page.getByRole("heading", { name: "图片", exact: true })).toBeVisible();
+          await expect(page.getByRole("link", { name: "控制台", exact: true }).first()).toBeVisible();
+        } finally {
+          await context.close();
+        }
+      });
+
       test("管理员可无 5xx 与浏览器错误遍历全部管理入口", async ({
         browser,
       }) => {
@@ -256,6 +260,62 @@ export function registerManagementSuite(product: string) {
         } finally {
           await context.close();
         }
+      });
+
+      test("图片标题排序更新列表，刷新后仍可编辑同一张图", async ({ browser }) => {
+        const context = await loginE2E(browser, {}, undefined, site.url);
+        try {
+          const page = await context.newPage();
+          await page.goto(new URL("/manage/images", site.url).href);
+          const title = page.getByRole("button", { name: "标题", exact: true });
+          for (const order of ["asc", "desc"]) {
+            const loaded = page.waitForResponse(response => {
+              const url = new URL(response.url());
+              return url.pathname === "/api/gallery/admin/images" &&
+                url.searchParams.get("sortBy") === "title" &&
+                url.searchParams.get("sortOrder") === order;
+            });
+            await title.click();
+            const response = await loaded;
+            expect(response.ok()).toBeTruthy();
+            const { items } = await response.json() as { items: Array<{ title: string }> };
+            expect(items.length).toBeGreaterThan(1);
+            const actions = page.getByRole("button", { name: /^编辑图片：/ });
+            await expect(actions.first()).toHaveAccessibleName("编辑图片：" + items[0]!.title);
+            await expect(actions.nth(1)).toHaveAccessibleName("编辑图片：" + items[1]!.title);
+            await expect(title).toHaveAttribute("aria-pressed", "true");
+          }
+          const first = page.getByRole("button", { name: /^编辑图片：/ }).first();
+          const label = await first.getAttribute("aria-label");
+          expect(label).toBeTruthy();
+          await page.reload();
+          await expect(first).toHaveAccessibleName(label!);
+          await first.click();
+          await expect(page.getByRole("textbox", { name: "标题" })).toHaveValue(label!.slice("编辑图片：".length));
+        } finally {
+          await context.close();
+        }
+      });
+
+      test("投稿页诊断信息延迟返回时仍可完成首屏加载", async ({ page }) => {
+        const hydrationErrors: string[] = [];
+        page.on("console", message => {
+          if (/hydration.*mismatch|hydration completed but contains mismatches/i.test(message.text())) hydrationErrors.push(message.text());
+        });
+        let resume!: () => void;
+        const ready = new Promise<void>(resolve => { resume = resolve; });
+        await page.route("**/api/gallery/diagnostic-guidance", async route => {
+          await ready;
+          await route.continue();
+        });
+        try {
+          await page.goto(new URL("/submit", site.url).href, { waitUntil: "domcontentloaded" });
+          await expect(page.getByRole("main")).toBeVisible();
+        } finally {
+          resume();
+        }
+        await settleNuxt(page);
+        expect(hydrationErrors).toEqual([]);
       });
 
       test("图片管理使用统一页头并让搜索与筛选保持同一行", async ({
@@ -934,14 +994,16 @@ export function registerManagementSuite(product: string) {
           });
           await settleNuxt(page);
           await openFirstImageEditor(page);
-          const dialog = page.getByRole("dialog", { name: "编辑图片" });
+          const editor = page.locator("[data-admin-template=editor]");
           await expect(
-            dialog.locator("[data-image-editor-preview]"),
+            editor.locator("[data-image-editor-preview]"),
           ).toBeVisible();
+          await editor.getByRole("button", { name: "分类与图片设置" }).click();
           await expect(
-            dialog.getByRole("button", { name: "删除图片" }),
+            page.getByRole("button", { name: "删除图片" }),
           ).toBeVisible();
-          await dialog.getByRole("button", { name: "删除图片" }).click();
+          await page.getByRole("button", { name: "删除图片" }).click();
+          const dialog = page.getByRole("dialog", { name: "删除这张图片？" });
           await expect(
             dialog.getByRole("button", { name: "确认删除" }),
           ).toBeVisible();
@@ -978,12 +1040,13 @@ export function registerManagementSuite(product: string) {
           await settleNuxt(page);
           await openFirstImageEditor(page);
 
-          const dialog = page.getByRole("dialog", { name: "编辑图片" });
-          const category = dialog.getByRole("button", {
+          const editor = page.locator("[data-admin-template=editor]");
+          await editor.getByRole("button", { name: "分类与图片设置" }).click();
+          const category = page.getByRole("combobox", {
             name: "主分类",
             exact: true,
           });
-          const tags = dialog.getByRole("button", {
+          const tags = page.getByRole("combobox", {
             name: "标签",
             exact: true,
           });
@@ -1011,47 +1074,38 @@ export function registerManagementSuite(product: string) {
         const context = await loginE2E(browser);
         const page = await authenticatedPage(context, site.url);
         let originalTitle = "";
-        let temporaryTitle = "";
+        let editorURL = "";
         try {
           await page.goto(new URL("/manage/images", site.url).toString(), {
             waitUntil: "domcontentloaded",
           });
           await settleNuxt(page);
           await openFirstImageEditor(page);
-          const title = page
-            .getByRole("dialog", { name: "编辑图片" })
-            .getByRole("textbox", { name: "标题", exact: false });
+          const title = page.getByRole("textbox", { name: "标题", exact: false });
           originalTitle = await title.inputValue();
-          temporaryTitle = `${originalTitle.slice(0, 140)} · 验收`;
+          editorURL = page.url();
+          const temporaryTitle = `${originalTitle.slice(0, 140)} · 验收`;
           await title.fill(temporaryTitle);
           await saveImageEditor(page);
 
           await searchManagedImages(page, temporaryTitle);
           await openFirstImageEditor(page);
+          await expect(page).toHaveURL(editorURL);
           await expect(
-            page
-              .getByRole("dialog", { name: "编辑图片" })
-              .getByRole("textbox", { name: "标题", exact: false }),
+            page.getByRole("textbox", { name: "标题", exact: false }),
           ).toHaveValue(temporaryTitle);
-          await page
-            .getByRole("dialog", { name: "编辑图片" })
-            .getByRole("textbox", { name: "标题", exact: false })
+          await page.getByRole("textbox", { name: "标题", exact: false })
             .fill(originalTitle);
           await saveImageEditor(page);
 
           await searchManagedImages(page, originalTitle);
-          await expect(
-            page.getByText(originalTitle, { exact: true }).first(),
-          ).toBeVisible();
+          editorURL = "";
         } finally {
-          if (originalTitle && temporaryTitle)
-            await restoreImageTitle(
-              page,
-              site.url,
-              temporaryTitle,
-              originalTitle,
-            ).catch(() => undefined);
-          await context.close();
+          try {
+            if (editorURL) await restoreImageTitle(page, editorURL, originalTitle);
+          } finally {
+            await context.close();
+          }
         }
       });
 

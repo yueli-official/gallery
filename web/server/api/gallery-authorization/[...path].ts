@@ -1,6 +1,7 @@
 import { createBffHandler } from "@yueli/nuxt-runtime/server";
 
 const galleryAuthorizationBff = createBffHandler({
+  diagnosticService: "gallery-gateway",
   mountPath: "/api/gallery-authorization",
   resolveTarget({ event }) {
     const configured = new URL(String(useRuntimeConfig(event).apiBase));

@@ -1,4 +1,4 @@
-import { getApiFailure, resolveFailureFeedback, type FailureText, type SolutionSelector, type SolutionSnapshot } from "@yueli/http-runtime";
+import { getApiFailure, resolveChineseFailureFeedback, type FailureText, type SolutionSelector, type SolutionSnapshot } from "@yueli/http-runtime";
 import {
   galleryFailurePresentation,
   type GalleryFailureCode,
@@ -46,7 +46,7 @@ export function galleryFailureFeedback(
   fields?: Readonly<Record<string, string>>,
   guidance?: { snapshot: SolutionSnapshot; locale: string; context: SolutionSelector },
 ) {
-  return resolveFailureFeedback(reason, {
+  return resolveChineseFailureFeedback(reason, {
     fallback,
     fields,
     guidance,
@@ -63,16 +63,6 @@ export function galleryFailureFeedback(
         return { message: "请先登录后再继续。" };
       if (code === "common.rate_limited")
         return { message: "操作过于频繁，请稍后重试。" };
-      if (
-        code === "foundation.network.failed" ||
-        code === "foundation.request.network"
-      )
-        return { message: "网络连接失败，请检查网络后重试。" };
-      if (
-        code === "foundation.timeout" ||
-        code === "foundation.request.timeout"
-      )
-        return { message: "请求超时，请稍后重试。" };
       if (code.startsWith("validation."))
         return {
           message:

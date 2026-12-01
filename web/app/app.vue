@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { FeedbackToastRegion } from "@yueli/ui/feedback/pattern";
 
 const { brand } = useSiteRuntime();
 const hydrated = useClientHydrated();
@@ -20,7 +19,7 @@ useHead({
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
-      <FeedbackToastRegion />
+      <YFeedbackToastRegion />
     </UApp>
   </div>
 </template>
