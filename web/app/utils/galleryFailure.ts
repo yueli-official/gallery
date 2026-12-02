@@ -8,7 +8,7 @@ const messages: Record<GalleryFailureCode, string> = {
   "gallery.not_found": "内容不存在或已被移除，请刷新后重试。",
   "gallery.gone": "内容已下线或已删除。",
   "gallery.not_initialized": "图库暂未准备完成，请稍后重试。",
-  "gallery.forbidden": "当前账号没有执行此操作的权限。",
+  "gallery.forbidden": "当前账号没有此权限，请切换至已获授权的账号或联系本站管理员。",
   "gallery.conflict": "内容状态已变化或已经存在，请刷新后核对。",
   "gallery.invalid_state": "当前状态不允许此操作，请刷新后核对。",
   "gallery.upstream_failed": "图片处理服务暂时不可用，请稍后重试。",

@@ -104,23 +104,31 @@ const managementLandingPages = [
 ] as const;
 
 export default defineNuxtRouteMiddleware(async (to) => {
-  const { refresh } = useGalleryAdministratorClaim();
-  const setup = await refresh();
-  if (!setup.claimed) {
-    if (to.path !== "/manage/setup") return navigateTo("/manage/setup");
-    return;
+  try {
+    const { refresh } = useGalleryAdministratorClaim();
+    const setup = await refresh();
+    if (!setup.claimed) {
+      if (to.path !== "/manage/setup") return navigateTo("/manage/setup");
+      return;
+    }
+    if (to.path === "/manage/setup") return navigateTo("/manage");
+    const { can, canManage, refreshMe } = useGalleryMe();
+    const failure = await refreshMe();
+    if (failure) throw failure;
+
+    const requirement = routeCapabilities.find((item) => item.matches(to.path));
+    if (requirement?.capabilities.some(can)) return;
+
+    if (!canManage.value) throw createError({ statusCode: 403 });
+    const landing = managementLandingPages.find((item) =>
+      item.capabilities.some(can),
+    );
+    if (to.path === "/manage" && landing && landing.path !== to.path) return navigateTo(landing.path);
+    throw createError({ statusCode: 403 });
+  } catch (cause) {
+    const error = createError<{ returnTo?: string }>(cause as Error);
+    error.data = { ...error.data, returnTo: to.fullPath };
+    error.fatal = true;
+    throw error;
   }
-  if (to.path === "/manage/setup") return navigateTo("/manage");
-  const { can, canManage, refreshMe } = useGalleryMe();
-  await refreshMe();
-
-  const requirement = routeCapabilities.find((item) => item.matches(to.path));
-  if (requirement?.capabilities.some(can)) return;
-
-  if (!canManage.value) return navigateTo("/");
-  const landing = managementLandingPages.find((item) =>
-    item.capabilities.some(can),
-  );
-  if (landing && landing.path !== to.path) return navigateTo(landing.path);
-  return navigateTo("/");
 });

@@ -11,7 +11,8 @@ const { data, error, status, refresh } = await useFetch<{
   watch: [page],
 });
 useGalleryMediaRefresh(data, refresh);
-if (import.meta.server && error.value) setResponseStatus(404);
+const missing = computed(() => [404, 410].includes(error.value?.statusCode ?? 0));
+if (import.meta.server && error.value) setResponseStatus(error.value.statusCode ?? 502);
 const collection = computed(() => data.value?.collection);
 const images = computed(() => collection.value?.items || []);
 
@@ -96,9 +97,13 @@ function setPage(value: number): void {
       v-else-if="error"
       color="error"
       variant="subtle"
-      title="专题不存在或尚未公开"
+      :title="missing ? '专题不存在或尚未公开' : '暂时无法加载专题'"
+        :description="missing ? '请核对链接，或浏览其他公开专题。' : '请稍后重新加载此专题。'"
     >
-      <template #actions><UButton label="重试" @click="refresh()" /></template>
+      <template #actions>
+          <UButton v-if="!missing" label="重新加载" @click="refresh()" />
+          <UButton to="/collections" color="neutral" variant="outline" label="全部专题" />
+        </template>
     </UAlert>
     <GalleryImageGrid
       v-else-if="images.length"

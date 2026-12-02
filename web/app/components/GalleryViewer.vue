@@ -10,7 +10,7 @@ const props = withDefaults(
   defineProps<{
     image?: GalleryImage;
     status?: "idle" | "pending" | "success" | "error";
-    failed?: boolean;
+    errorStatus?: number;
     previous?: GalleryImageCard;
     next?: GalleryImageCard;
     related?: GalleryRelatedImage[];
@@ -18,7 +18,6 @@ const props = withDefaults(
   }>(),
   {
     status: "idle",
-    failed: false,
     related: () => [],
     relatedPending: false,
   },
@@ -29,6 +28,7 @@ const emit = defineEmits<{
   navigate: [imageId: string];
 }>();
 
+const missing = computed(() => props.errorStatus === 404 || props.errorStatus === 410);
 const image = computed(() => props.image);
 const reportOpen = ref(false);
 const contributionOpen = ref(false);
@@ -267,7 +267,9 @@ async function download(format: "webp" | "jpg" = "webp"){
  <article class="gallery-detail" :aria-label="viewerLabel">
   <div class="detail-toolbar"><button type="button" @click="emit('close')"><UIcon name="i-tabler-arrow-left" />返回图片库</button></div>
   <div v-if="!image && (status==='pending' || status==='idle')" class="detail-loading"><USkeleton class="h-[65vh] rounded-md" /><USkeleton class="h-64 rounded-md" /></div>
-  <UAlert v-else-if="failed || !image" color="error" variant="subtle" title="图片暂时无法查看"><template #actions><UButton label="重试" @click="emit('retry')" /><UButton to="/images" label="返回图库" color="neutral" variant="outline" /></template></UAlert>
+  <UAlert v-else-if="errorStatus || !image" color="error" variant="subtle"
+    :title="missing ? '图片不存在或已下线' : '图片暂时无法查看'"
+    :description="missing ? '请核对图片链接，或返回图库浏览其他图片。' : '请稍后重新加载图片。'"><template #actions><UButton v-if="!missing" label="重试" @click="emit('retry')" /><UButton to="/images" label="返回图库" color="neutral" variant="outline" /></template></UAlert>
   <template v-else>
    <div class="detail-layout">
     <section ref="viewerElement" class="detail-viewer-column" :aria-label="`图片查看器：${image.title}`">

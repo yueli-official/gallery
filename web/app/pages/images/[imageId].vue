@@ -38,13 +38,7 @@ const {
 useGalleryMediaRefresh(relatedData, refreshRelated);
 
 if (import.meta.server && error.value) {
-  const responseStatus =
-    error.value.statusCode === 410
-      ? 410
-      : error.value.statusCode === 404
-        ? 404
-        : 502;
-  setResponseStatus(responseStatus);
+  setResponseStatus(error.value.statusCode ?? 502);
 }
 
 const image = computed(() => data.value?.image);
@@ -263,7 +257,7 @@ onBeforeRouteLeave((to) => {
     :data-navigation-ready="navigationReady ? 'true' : 'false'"
     :image="image"
     :status="status"
-    :failed="Boolean(error)"
+    :error-status="error ? error.statusCode ?? 502 : undefined"
     :previous="previous"
     :next="next"
     :related="related"

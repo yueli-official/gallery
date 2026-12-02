@@ -33,10 +33,8 @@ export function useGalleryMe() {
     try {
       me.value = await call<GalleryMeResponse>("/me");
     } catch (error: unknown) {
-      const status =
-        (error as { failure?: { status?: number } })?.failure?.status ??
-        (error as { statusCode?: number })?.statusCode;
-      if (status === 401 || status === 403) me.value = null;
+      me.value = null;
+      return error;
     }
   }
 

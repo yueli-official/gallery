@@ -42,7 +42,6 @@ body.gallery-manage-active {
   --ui-text-muted: #586477;
   --ui-text-dimmed: #687386;
   --ui-text-highlighted: #172033;
-  --ui-primary: #86621f;
   --ui-text-inverted: #ffffff;
   --yueli-surface-page: var(--gallery-admin-shell);
   --yueli-surface-region: var(--gallery-admin-canvas);
@@ -78,7 +77,6 @@ body.gallery-manage-active {
   --ui-text-muted: #aab5c5;
   --ui-text-dimmed: #8c99ab;
   --ui-text-highlighted: #f4f7fb;
-  --ui-primary: #e7c68e;
   --ui-text-inverted: #141b25;
   --yueli-surface-page: var(--gallery-admin-shell);
   --yueli-surface-region: var(--gallery-admin-canvas);
