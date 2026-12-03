@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/yueli-official/gallery/api/internal/assetreferences"
+	"github.com/yueli-official/notification/review"
 	"os"
 	"time"
 
@@ -104,6 +105,15 @@ func main() {
 		panic(err)
 	}
 	authorizationService := galleryauthz.New(authz)
+	reviewQueue, err := review.New(workDB, authz, "gallery", "gallery:"+appconfig.SiteSlug(ctx))
+	if err != nil {
+		panic(err)
+	}
+	if reviewQueue != nil {
+		reviewCtx, stopReviews := context.WithCancel(ctx)
+		defer stopReviews()
+		go reviewQueue.Run(reviewCtx)
+	}
 	workCatalog, err := work.Compile(galleryservice.WorkDefinition())
 	if err != nil {
 		panic(err)
@@ -272,7 +282,7 @@ func main() {
 			panic(err)
 		}
 	}
-	server.Configure(httpServer, server.Deps{
+	server.Configure(httpServer, server.Deps{ReviewQueue: reviewQueue,
 		AssetReferences: refModule,
 		Gallery:         service, Verifier: verifier, PersonalVerifier: personalVerifier,
 		PersonalSite: personalToken.SiteID, Authorization: authorizationService, Comments: comments,

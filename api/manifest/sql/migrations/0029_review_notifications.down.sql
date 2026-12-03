@@ -1,0 +1,3 @@
+DROP VIEW review_notification_pending;
+DROP VIEW review_notification_candidates;
+DROP TABLE review_notification_dispatch;

@@ -1009,7 +1009,7 @@ func TestPostgreSQL18SubmissionReferenceLifecycle(t *testing.T) {
 	input := model.SubmissionInput{AssetID: "01990000-0000-7000-8500-000000000001", Title: "Reference lifecycle", AltText: "Lifecycle"}
 	input.Classification.CatalogRevision = 1
 	subject := model.Subject{Kind: "user", ID: "reference-integration"}
-	submission, err := f.Store.CreateSubmission(ctx, subject, input, "pending")
+	submission, err := f.Store.CreateSubmission(ctx, subject, input, "pending", 3)
 	if err != nil {
 		t.Fatal(err)
 	}

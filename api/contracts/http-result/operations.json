@@ -1605,8 +1605,7 @@
         "gallery.conflict",
         "gallery.invalid_state",
         "gallery.upstream_failed",
-        "common.unauthorized",
-        "gallery.rate_limited"
+        "common.unauthorized"
       ]
     },
     {
@@ -1747,6 +1746,23 @@
         "gallery.abuse_unavailable",
         "gallery.abuse_attempt_replayed",
         "common.unauthorized"
+      ]
+    },
+    {
+      "id": "gallery.post.api.v1.internal.notification-eligibility",
+      "method": "POST",
+      "path": "/api/v1/internal/notification-eligibility",
+      "success": {
+        "status": 200,
+        "kind": "resource",
+        "schemaRef": "#/components/schemas/github.com.yueli-official.notification.review.EligibilityRes"
+      },
+      "errors": [
+        "common.unauthorized",
+        "common.forbidden",
+        "common.validation_failed",
+        "common.rate_limited",
+        "common.internal"
       ]
     },
     {

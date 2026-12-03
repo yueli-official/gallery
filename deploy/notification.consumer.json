@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "notification.consumer/v1",
+  "consumerKey": "gallery",
+  "siteKey": "gallery",
+  "displayName": "月离图库",
+  "publicOrigin": "https://gallery.yuelili.com",
+  "clients": [
+    "gallery-notification-svc"
+  ],
+  "scenes": [
+    {
+      "key": "gallery.review_pending",
+      "version": 1,
+      "topic": "gallery.reviews",
+      "category": "activity",
+      "allowUnsubscribe": true,
+      "centralUnsubscribePage": true,
+      "channels": [
+        "email"
+      ],
+      "recipientMode": "identity-user",
+      "referenceField": "reference",
+      "dataSchema": {
+        "required": [
+          "reference",
+          "label",
+          "actionPath"
+        ],
+        "properties": {
+          "reference": {
+            "maxLength": 128
+          },
+          "label": {
+            "maxLength": 80
+          },
+          "actionPath": {
+            "maxLength": 512,
+            "pattern": "^/manage(?:/|$)"
+          }
+        }
+      },
+      "templates": [
+        {
+          "locale": "zh-CN",
+          "subject": "月离图库 · {{label}}待处理",
+          "bodyText": "有一项{{label}}等待审核。",
+          "actionPathField": "actionPath"
+        }
+      ]
+    }
+  ]
+}

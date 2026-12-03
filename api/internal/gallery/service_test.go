@@ -200,10 +200,6 @@ type fakeStore struct {
 	adminOverviewDays        int
 }
 
-func (f *fakeStore) ConsumeSubmissionQuota(context.Context, string, int) (bool, error) {
-	return true, nil
-}
-
 func (f *fakeStore) SavedFilters(context.Context, string) ([]model.SavedFilter, error) {
 	return []model.SavedFilter{}, nil
 }
@@ -349,7 +345,7 @@ func (f *fakeStore) ReorderEditorialMembers(_ context.Context, _ string, _ int64
 func (f *fakeStore) Ranking(context.Context, string, string, int) (*model.Ranking, error) {
 	return nil, nil
 }
-func (f *fakeStore) CreateSubmission(_ context.Context, _ model.Subject, input model.SubmissionInput, review string) (*model.Submission, error) {
+func (f *fakeStore) CreateSubmission(_ context.Context, _ model.Subject, input model.SubmissionInput, review string, _ int) (*model.Submission, error) {
 	f.reviewSeen = review
 	f.submitSeen = input
 	return f.submission, nil
@@ -945,13 +941,13 @@ func TestVerifiedUserSkipsManualReviewButGuestDoesNot(t *testing.T) {
 	store := validSubmissionStore()
 	service := New(store)
 	input := validSubmissionInput()
-	if _, err := service.Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input); err != nil {
+	if _, err := service.Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input, 3); err != nil {
 		t.Fatal(err)
 	}
 	if store.reviewSeen != "not_required" {
 		t.Fatalf("verified user should skip manual review, got %q", store.reviewSeen)
 	}
-	if _, err := service.Submit(context.Background(), model.Subject{Kind: "guest", ID: "guest-1"}, input); err != nil {
+	if _, err := service.Submit(context.Background(), model.Subject{Kind: "guest", ID: "guest-1"}, input, 3); err != nil {
 		t.Fatal(err)
 	}
 	if store.reviewSeen != "pending" {
@@ -964,10 +960,10 @@ func TestSourceURLIsOptionalButMustBeHTTP(t *testing.T) {
 	service := New(store)
 	input := validSubmissionInput()
 	input.SourceURL = "file:///etc/passwd"
-	_, err := service.Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input)
+	_, err := service.Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input, 3)
 	assertCode(t, err, "common.validation_failed")
 	input.SourceURL = ""
-	if _, err := service.Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input); err != nil {
+	if _, err := service.Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input, 3); err != nil {
 		t.Fatalf("empty source must be accepted: %v", err)
 	}
 }
@@ -975,7 +971,7 @@ func TestSourceURLIsOptionalButMustBeHTTP(t *testing.T) {
 func TestSubmitClassifiesCategoryAndFacetBeforePersistence(t *testing.T) {
 	store := validSubmissionStore()
 	input := validSubmissionInput()
-	if _, err := New(store).Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input); err != nil {
+	if _, err := New(store).Submit(context.Background(), model.Subject{Kind: "user", ID: "user-1", Verified: true}, input, 3); err != nil {
 		t.Fatal(err)
 	}
 	if len(store.submitSeen.Classification.Categories) != 1 || store.submitSeen.Classification.Categories[0].CategoryID != testCategoryID {

@@ -3,6 +3,7 @@ package server
 import (
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/yueli-official/asset/referencesync"
+	"github.com/yueli-official/notification/review"
 
 	foundationauth "github.com/yueli-official/foundation/go/auth"
 	goframeauth "github.com/yueli-official/foundation/go/goframe/auth"
@@ -14,6 +15,7 @@ import (
 )
 
 type Deps struct {
+	ReviewQueue      *review.Queue
 	AssetReferences  *referencesync.Module
 	Gallery          *galleryservice.Service
 	Verifier         *foundationauth.Verifier
@@ -78,6 +80,7 @@ func Configure(s *ghttp.Server, deps Deps) {
 			group.Bind(controller.NewReferenceSync(deps.AssetReferences))
 			group.Bind(controller.NewMe())
 			group.Bind(controller.NewAuthorization())
+			group.Bind(&review.Controller{Queue: deps.ReviewQueue})
 			group.Bind(controller.NewPersonalPermissions(deps.PersonalSite, deps.Authorization))
 			if deps.Comments != nil {
 				group.Bind(controller.NewComments(deps.Comments))

@@ -66,14 +66,7 @@ func (c *Workflow) CreateSubmission(ctx context.Context, req *v1.CreateSubmissio
 	default:
 		return nil, galleryerr.RateLimited()
 	}
-	allowed, err := c.service.ConsumeSubmissionQuota(ctx, subject, dailyLimit)
-	if err != nil {
-		return nil, galleryerr.AbuseUnavailable()
-	}
-	if !allowed {
-		return nil, galleryerr.RateLimited()
-	}
-	value, err := c.service.Submit(ctx, subject, req.SubmissionInput)
+	value, err := c.service.Submit(ctx, subject, req.SubmissionInput, dailyLimit)
 	if err != nil {
 		return nil, err
 	}

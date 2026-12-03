@@ -51,7 +51,7 @@ services:
     build:
       context: "${IDENTITY_BUILD_CONTEXT:-https://github.com/yueli-official/identity.git#9d367d3a10d8362b5ec7d8232a77050184980277}"
       dockerfile_inline: |
-        FROM golang:1.25.12-bookworm AS build
+        FROM golang:1.27.4-bookworm AS build
         WORKDIR /src
         COPY go.mod go.sum ./
         RUN go mod download

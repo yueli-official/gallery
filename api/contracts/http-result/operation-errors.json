@@ -2,6 +2,7 @@
   "schemaVersion": "http.yueli.dev/operation-errors/v1",
   "namespace": "gallery",
   "operations": {
+    "POST /api/v1/internal/notification-eligibility": ["common.unauthorized", "common.forbidden", "common.validation_failed", "common.rate_limited", "common.internal"],
     "GET /api/v1/internal/personal-token/permissions": [
       "common.internal",
       "common.rate_limited",

@@ -429,7 +429,7 @@ func submit(ctx context.Context, db *sql.DB, s *galleryservice.Service, path str
 			if facts.ContentHash != input.SHA256 {
 				return fmt.Errorf("PLN %d original digest mismatch", input.SourceID)
 			}
-			value, err := s.Submit(ctx, model.Subject{Kind: "operator", ID: operator}, model.SubmissionInput{AssetID: input.AssetID, Title: fmt.Sprintf("普拉娜 · %03d", input.SourceID), Description: fmt.Sprintf("从普拉娜旧图库迁入（PLN %d）。", input.SourceID), AltText: "碧蓝档案中的普拉娜", CategoryIDs: []string{categoryID}, PrimaryCategoryID: categoryID, Facets: []model.FacetSelection{{FacetID: workID, ValueIDs: []string{characterValueID}}}})
+			value, err := s.Submit(ctx, model.Subject{Kind: "operator", ID: operator}, model.SubmissionInput{AssetID: input.AssetID, Title: fmt.Sprintf("普拉娜 · %03d", input.SourceID), Description: fmt.Sprintf("从普拉娜旧图库迁入（PLN %d）。", input.SourceID), AltText: "碧蓝档案中的普拉娜", CategoryIDs: []string{categoryID}, PrimaryCategoryID: categoryID, Facets: []model.FacetSelection{{FacetID: workID, ValueIDs: []string{characterValueID}}}}, 0)
 			if err != nil {
 				return fmt.Errorf("PLN %d submission: %w", input.SourceID, err)
 			}
