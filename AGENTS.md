@@ -1,6 +1,8 @@
 # Repository instructions
 AGENTS version: 1.0.2
 
+手工安装前端依赖前，在相邻 Workspace 执行 `./yl.ps1 frontend sync --local gallery` 准备共享源码。隔离构建和独立项目接入见[站群开发流程](../workspace/docs/source-workflow.md)。
+
 通用规则遵循用户级根 AGENTS.md。本文件保留 Gallery 的职责与恢复入口。
 
 - 本仓库拥有图库投稿、图片集合与审核业务；媒体存储、交付和删除保护使用 Asset，用户身份使用 Identity。
