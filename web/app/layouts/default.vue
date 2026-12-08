@@ -15,7 +15,7 @@ watch(() => response.value?.site, value => { if (value) gallerySite.value = valu
 const mobileOpen = ref(false);
 const { canManage, refreshMe } = useGalleryMe();
 const { loggedIn } = useAuth();
-const actions = computed(() => canManage.value ? [{ label: "图库管理", icon: "i-tabler-settings", to: "/manage" }] : []);
+const actions = computed(() => canManage.value ? [{ label: "控制台", icon: "i-tabler-layout-dashboard", to: "/manage" }] : []);
 onMounted(() => { if (loggedIn.value) void refreshMe(); });
 watch(loggedIn, value => { if (value) void refreshMe(); });
 useHead({ bodyAttrs: { class: "gallery-public-active" } });

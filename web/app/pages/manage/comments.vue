@@ -324,9 +324,9 @@ async function confirmDelete() {
   }
 }
 
-const statusMeta: Record<GalleryCommentStatus, { label: string; color: "warning" | "success" | "error" | "neutral" }> = {
+const statusMeta: Record<GalleryCommentStatus, { label: string; color: "warning" | "error" | "neutral" }> = {
   pending: { label: "待审核", color: "warning" },
-  approved: { label: "已通过", color: "success" },
+  approved: { label: "已通过", color: "neutral" },
   spam: { label: "垃圾评论", color: "error" },
   trash: { label: "回收站", color: "neutral" },
 };

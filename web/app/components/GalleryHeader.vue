@@ -24,7 +24,7 @@ const contextActions = computed<AccountMenuAction[]>(() => [
   ...(canManage.value
     ? [
         {
-          label: "图库管理",
+          label: "控制台",
           icon: "i-tabler-layout-dashboard",
           to: "/manage",
         },

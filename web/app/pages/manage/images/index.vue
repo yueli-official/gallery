@@ -291,6 +291,7 @@ const controls = computed<CollectionControl[]>(() => [
     kind: "select",
     id: "status",
     label: "公开状态",
+    defaultValue: ALL,
     value: status.value || ALL,
     options: statusOptions.value,
     class: "w-32",
@@ -299,6 +300,7 @@ const controls = computed<CollectionControl[]>(() => [
     kind: "select",
     id: "category",
     label: "分类",
+    defaultValue: ALL,
     value: category.value,
     options: categoryOptions.value,
     searchPlaceholder: "搜索分类…",
@@ -309,6 +311,7 @@ const controls = computed<CollectionControl[]>(() => [
     kind: "select",
     id: "facet",
     label: "维度",
+    defaultValue: ALL,
     value: facet.value,
     options: facetOptions.value,
     searchPlaceholder: "搜索维度…",
@@ -613,7 +616,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
         <div data-admin-collection-tools>
           <CollectionHeaderTools v-model:search="searchInput" label="图片搜索与筛选"
             :search-placeholder="messages.searchPlaceholder" :controls="controls" :filter-count="activeFilterCount"
-            :sort-by="sortBy" :sort-order="sortOrder" :sort-options="imageSortChoices"
+            :sort-by="sortBy" :sort-order="sortOrder" :sort-options="imageSortChoices" :default-sort="{ by: defaultQuery.sortBy, order: defaultQuery.sortOrder }"
             v-model:view="viewMode" :view-items="[{key:'list',label:'列表视图',icon:'i-tabler-list'},{key:'grid',label:'网格视图',icon:'i-tabler-layout-grid'}]"
             @search="submitSearch" @filters="applyHeaderFilters" @sort="applyHeaderSort" />
         </div>

@@ -14,7 +14,7 @@ const actions = computed(() => [
   { label: "我的收藏", icon: "i-tabler-heart", to: "/favorites" },
   { label: "我的投稿", icon: "i-tabler-history", to: "/submissions" },
   { label: "投稿图片", icon: "i-tabler-square-plus", to: "/submit" },
-  ...(canManage.value ? [{ label: "图库管理", icon: "i-tabler-settings", to: "/manage" }] : []),
+  ...(canManage.value ? [{ label: "控制台", icon: "i-tabler-layout-dashboard", to: "/manage" }] : []),
 ]);
 </script>
 

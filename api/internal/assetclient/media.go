@@ -20,7 +20,7 @@ func (c *HTTP) AuthorizeMedia(ctx context.Context, assetIDs []string) (map[strin
 		selections := make([]delivery.Selection, 0, len(group)*8)
 		for _, id := range group {
 			for _, preset := range renditionKeys {
-				item, err := delivery.SelectAsset(id, preset, "webp", 20261025)
+				item, err := delivery.SelectAsset(id, preset, "webp", 20261205)
 				if err != nil {
 					return nil, galleryerr.UpstreamFailed("asset.invalid_media_authorization")
 				}
