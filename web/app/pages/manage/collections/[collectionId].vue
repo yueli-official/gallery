@@ -183,7 +183,7 @@ const settingsTabs = [
   { label: "SEO", value: "search", icon: "i-tabler-search" },
 ];
 const collectionMessages: CollectionPanelMessages = {
-  searchPlaceholder: "搜索专题内图片…",
+  searchPlaceholder: "专题内图片",
   searchAction: "搜索",
   filtersAction: "筛选",
   activeFilters: (count) => `筛选（${count}）`,
@@ -201,7 +201,6 @@ const collectionMessages: CollectionPanelMessages = {
   showing: (first, last, total) => `显示 ${first}–${last}，共 ${total} 张`,
   pageSize: "每页",
   pageSizeControl: "每页图片数量",
-  pageSizeOption: (value) => `${value} 张`,
 };
 
 watch(

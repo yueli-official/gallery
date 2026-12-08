@@ -339,7 +339,7 @@ function changeControl(id: string, value: CollectionControlValue) {
   if (id === "facet") facet.value = value;
 }
 const messages: CollectionPanelMessages = {
-  searchPlaceholder: "搜索标题、说明或替代文本…",
+  searchPlaceholder: "标题、说明或替代文本",
   searchAction: "搜索",
   filtersAction: "筛选",
   activeFilters: (count) => `筛选（${count}）`,
@@ -357,7 +357,6 @@ const messages: CollectionPanelMessages = {
   showing: (first, last, total) => `显示 ${first}–${last}，共 ${total} 张`,
   pageSize: "每页",
   pageSizeControl: "每页图片数量",
-  pageSizeOption: (value) => `${value} 张`,
 };
 const panelState = computed<CollectionPanelState>(() => {
   if (imageCollection.value.issue) return "error";
@@ -614,7 +613,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
     >
       <template #navigation>
         <div data-admin-collection-tools>
-          <CollectionHeaderTools v-model:search="searchInput" label="图片搜索与筛选"
+          <CollectionHeaderTools embedded v-model:search="searchInput" label="图片搜索与筛选"
             :search-placeholder="messages.searchPlaceholder" :controls="controls" :filter-count="activeFilterCount"
             :sort-by="sortBy" :sort-order="sortOrder" :sort-options="imageSortChoices" :default-sort="{ by: defaultQuery.sortBy, order: defaultQuery.sortOrder }"
             v-model:view="viewMode" :view-items="[{key:'list',label:'列表视图',icon:'i-tabler-list'},{key:'grid',label:'网格视图',icon:'i-tabler-layout-grid'}]"

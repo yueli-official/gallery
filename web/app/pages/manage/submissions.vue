@@ -430,7 +430,7 @@ function changeColumnSort(nextSortBy: SubmissionSortBy) {
   });
 }
 const messages: CollectionPanelMessages = {
-  searchPlaceholder: "搜索标题、说明或来源…",
+  searchPlaceholder: "标题、说明或来源",
   searchAction: "搜索",
   filtersAction: "状态筛选",
   activeFilters: (count) => `状态筛选（${count}）`,
@@ -448,7 +448,6 @@ const messages: CollectionPanelMessages = {
   showing: (first, last, count) => `显示 ${first}–${last}，共 ${count} 条`,
   pageSize: "每页",
   pageSizeControl: "每页投稿数量",
-  pageSizeOption: (value) => `${value} 条`,
 };
 const panelState = computed<CollectionPanelState>(() =>
   submissionCollection.value.issue

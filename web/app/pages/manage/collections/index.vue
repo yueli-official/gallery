@@ -111,7 +111,7 @@ async function createCollection() {
 
 <template>
   <AdminPageTemplate id="collections" title="专题" icon="i-tabler-folders">
-    <template #tools><CollectionHeaderTools v-model:search="search" label="专题搜索与筛选" search-placeholder="搜索名称、slug 或说明…" :filter-count="visibility === 'all' ? 0 : 1" :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:[{label:'全部',value:'all'},{label:'公开',value:'public'},{label:'私密',value:'private'}]}]" @filters="values => { visibility = String(values.visibility) as typeof visibility }" /></template>
+    <template #tools><CollectionHeaderTools v-model:search="search" label="专题搜索与筛选" search-placeholder="名称、slug 或说明" :filter-count="visibility === 'all' ? 0 : 1" :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:[{label:'全部',value:'all'},{label:'公开',value:'public'},{label:'私密',value:'private'}]}]" @filters="values => { visibility = String(values.visibility) as typeof visibility }" /></template>
     <template #actions>
       <UButton
         v-if="canManageCollections"
