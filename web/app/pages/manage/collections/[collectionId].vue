@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { AdminActionMenu } from "@yueli/ui/templates";
 import { AdminPageTemplate } from "@yueli/ui/templates";
 import CollectionDisplayOptions from "~/components/CollectionDisplayOptions.vue";
-import AdminActionMenu from "~/components/AdminActionMenu.vue";
 import { compactCollectionClasses } from "~/utils/compact-collection-layout";
 
 import { CollectionHeaderTools, CollectionPanel } from "@yueli/ui/collection/pattern";

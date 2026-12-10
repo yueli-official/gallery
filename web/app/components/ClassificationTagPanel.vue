@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AdminActionMenu from "~/components/AdminActionMenu.vue";
+import { AdminActionMenu } from "@yueli/ui/templates";
 
 import { ManageEmpty, SkeletonList } from "~/utils/manageComponents";
 import type {
@@ -39,7 +39,8 @@ function moreItems(item: GalleryClassificationTag) {
       : [
           {
             id: "edit",
-            label: "编辑标签",
+            label: "编辑",
+            ariaLabel: `编辑标签：${item.name}`,
             icon: "i-tabler-pencil",
             onSelect: () => emit("edit", "tag", item),
           },
@@ -62,7 +63,8 @@ function moreItems(item: GalleryClassificationTag) {
     [
       {
         id: "delete",
-        label: "删除标签",
+        label: "删除",
+        ariaLabel: `删除标签：${item.name}`,
         icon: "i-tabler-trash",
         tone: "danger" as const,
         onSelect: () => emit("action", "delete", "tag", item),

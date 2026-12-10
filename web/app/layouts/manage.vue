@@ -32,7 +32,7 @@ useHead({ bodyAttrs: { class: "gallery-manage-active" } });
 
 const messages: AdminShellMessages = {
   skipToContent: "跳到主要内容",
-  search: "搜索图库后台",
+  search: "搜索控制台",
   searchPlaceholder: "搜索页面与常用操作",
   currentLocation: "当前位置",
 };

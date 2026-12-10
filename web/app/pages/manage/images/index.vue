@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createAdminFilterMetrics } from "@yueli/ui/templates";
 import { AdminPageTemplate } from "@yueli/ui/templates";
 import SortableColumn from "~/components/SortableColumn.vue";
 import { compactCollectionClasses, imageManagePageClasses } from "~/utils/compact-collection-layout";
@@ -279,12 +280,24 @@ const collectionOptions = computed(() =>
     value: item.id,
   })),
 );
+const listMetrics = computed(() => createAdminFilterMetrics(
+  [
+    { key: "", label: "全部图片", icon: "i-tabler-photo", count: counts.value.all },
+    { key: "published", label: "已公开", icon: "i-tabler-circle-check", tone: "success", count: counts.value.published },
+    { key: "draft", label: "草稿", icon: "i-tabler-file", count: counts.value.draft },
+    { key: "hidden", label: "已隐藏", icon: "i-tabler-eye-off", tone: "neutral", count: counts.value.hidden },
+  ],
+  status.value,
+  value => { status.value = value; },
+  { loading: panelState.value === "loading", failed: panelState.value === "error", disabled: batchPending.value },
+));
+
 const statusOptions = computed(() => [
-  { value: ALL, label: `全部 · ${counts.value.all || 0}` },
-  { value: "published", label: `已公开 · ${counts.value.published || 0}` },
-  { value: "draft", label: `草稿 · ${counts.value.draft || 0}` },
-  { value: "hidden", label: `已隐藏 · ${counts.value.hidden || 0}` },
-  { value: "deleted", label: `已删除 · ${counts.value.deleted || 0}` },
+  { value: ALL, selectedLabel: "全部", label: `全部 · ${counts.value.all || 0}` },
+  { value: "published", selectedLabel: "已公开", label: `已公开 · ${counts.value.published || 0}` },
+  { value: "draft", selectedLabel: "草稿", label: `草稿 · ${counts.value.draft || 0}` },
+  { value: "hidden", selectedLabel: "已隐藏", label: `已隐藏 · ${counts.value.hidden || 0}` },
+  { value: "deleted", selectedLabel: "已删除", label: `已删除 · ${counts.value.deleted || 0}` },
 ]);
 const controls = computed<CollectionControl[]>(() => [
   {
@@ -566,7 +579,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
 <template>
   <AdminPageTemplate
     :class="imageManagePageClasses"
-    id="images"
+    id="images" :metrics="listMetrics"
     title="图片"
     icon="i-tabler-photo"
     :data-manage-images-state="panelState"

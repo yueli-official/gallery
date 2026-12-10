@@ -212,7 +212,7 @@ async function createCollection() {
         没有匹配的专题。
       </div>
       <div class="border-t border-default p-3 sm:px-4">
-        <CollectionFooter :page="collectionPage" :total="filteredCollections.length" label="专题分页" :size="collectionPageSize" :total-pages="Math.max(1, Math.ceil((filteredCollections.length) / (collectionPageSize)))" :with-sidebar="false" :page-size-options="[20, 40, 60]" @update:page="collectionPage = $event" @update:size="collectionPageSize = $event" />
+        <CollectionFooter :page="collectionPage" :total="filteredCollections.length" label="专题分页" :size="collectionPageSize" :total-pages="Math.max(1, Math.ceil((filteredCollections.length) / (collectionPageSize)))" :page-size-options="[20, 40, 60]" @update:page="collectionPage = $event" @update:size="collectionPageSize = $event" />
       </div>
     </section>
     <ManageEmpty

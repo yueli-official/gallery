@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AdminActionMenu from "~/components/AdminActionMenu.vue";
+import { AdminActionMenu } from "@yueli/ui/templates";
 
 import { classificationFamilies } from "~/utils/classification-tree";
 import type {
@@ -33,7 +33,8 @@ function facetMore(item: GalleryClassificationCatalogFacet) {
     [
       {
         id: "edit",
-        label: "编辑维度",
+        label: "编辑",
+        ariaLabel: `编辑维度：${item.name}`,
         icon: "i-tabler-pencil",
         onSelect: () => emit("edit", "facet", item),
       },
@@ -47,7 +48,8 @@ function facetMore(item: GalleryClassificationCatalogFacet) {
     [
       {
         id: "delete",
-        label: "删除维度",
+        label: "删除",
+        ariaLabel: `删除维度：${item.name}`,
         icon: "i-tabler-trash",
         tone: "danger" as const,
         onSelect: () => emit("action", "delete", "facet", item),
@@ -62,7 +64,8 @@ function valueMore(item: GalleryClassificationCatalogNode) {
       : [
           {
             id: "edit",
-            label: "编辑维度值",
+            label: "编辑",
+            ariaLabel: `编辑维度值：${item.name}`,
             icon: "i-tabler-pencil",
             onSelect: () => emit("edit", "facet_value", item),
           },
@@ -91,7 +94,8 @@ function valueMore(item: GalleryClassificationCatalogNode) {
     [
       {
         id: "delete",
-        label: "删除维度值",
+        label: "删除",
+        ariaLabel: `删除维度值：${item.name}`,
         icon: "i-tabler-trash",
         tone: "danger" as const,
         onSelect: () => emit("action", "delete", "facet_value", item),

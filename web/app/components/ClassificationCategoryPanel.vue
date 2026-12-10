@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AdminActionMenu from "~/components/AdminActionMenu.vue";
+import { AdminActionMenu } from "@yueli/ui/templates";
 
 import type {
   GalleryClassificationCatalogNode,
@@ -45,7 +45,8 @@ function moreItems(item: GalleryClassificationCatalogNode) {
       : [
           {
             id: "edit",
-            label: "编辑分类",
+            label: "编辑",
+            ariaLabel: `编辑分类：${item.name}`,
             icon: "i-tabler-pencil",
             onSelect: () => emit("edit", "category", item),
           },
@@ -74,7 +75,8 @@ function moreItems(item: GalleryClassificationCatalogNode) {
     [
       {
         id: "delete",
-        label: "删除分类",
+        label: "删除",
+        ariaLabel: `删除分类：${item.name}`,
         icon: "i-tabler-trash",
         tone: "danger" as const,
         onSelect: () => emit("action", "delete", "category", item),

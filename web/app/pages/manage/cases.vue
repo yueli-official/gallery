@@ -413,7 +413,7 @@ async function resolve(
       />
 
       <div class="border-t border-default p-3 sm:px-4">
-        <CollectionFooter :page="page" :total="data.total" label="处理单分页" :size="pageSize" :total-pages="Math.max(1, Math.ceil((data.total) / (pageSize)))" :with-sidebar="false" :page-size-options="[20, 40, 60]" @update:page="setQuery({ page: $event })" @update:size="setQuery({ size: $event })" />
+        <CollectionFooter :page="page" :total="data.total" label="处理单分页" :size="pageSize" :total-pages="Math.max(1, Math.ceil((data.total) / (pageSize)))" :page-size-options="[20, 40, 60]" @update:page="setQuery({ page: $event })" @update:size="setQuery({ size: $event })" />
       </div>
     </AdminTabsPanel>
   </AdminPageTemplate>
