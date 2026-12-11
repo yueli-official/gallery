@@ -232,13 +232,13 @@ async function resolve(
 
 <template>
   <AdminPageTemplate id="cases" title="处理单" icon="i-tabler-shield-check">
-    <template #tools><CollectionHeaderTools v-model:search="qDraft" label="处理单搜索与筛选" search-placeholder="原因、说明或处理结论" :filter-count="filterCount" :controls="[{kind:'select',id:'kind',label:'处理单类型',value:kind || 'all',options:kindItems}]" @search="search" @filters="values => setQuery({kind:String(values.kind)})" /></template>
     <AdminTabsPanel
       v-model="statusModel"
       :items="tabItems"
       navigation-label="处理单队列"
       data-manage-surface="cases"
     >
+      <CollectionHeaderTools embedded v-model:search="qDraft" label="处理单搜索与筛选" search-placeholder="原因、说明或处理结论" :filter-count="filterCount" :controls="[{kind:'select',id:'kind',label:'处理单类型',value:kind || 'all',options:kindItems}]" @search="search" @filters="values => setQuery({kind:String(values.kind)})" />
       <div v-if="!hydrated || pending" class="p-4 sm:p-5">
         <SkeletonList :rows="6" />
       </div>

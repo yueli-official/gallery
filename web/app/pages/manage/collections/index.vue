@@ -111,7 +111,6 @@ async function createCollection() {
 
 <template>
   <AdminPageTemplate id="collections" title="专题" icon="i-tabler-folders">
-    <template #tools><CollectionHeaderTools v-model:search="search" label="专题搜索与筛选" search-placeholder="名称、slug 或说明" :filter-count="visibility === 'all' ? 0 : 1" :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:[{label:'全部',value:'all'},{label:'公开',value:'public'},{label:'私密',value:'private'}]}]" @filters="values => { visibility = String(values.visibility) as typeof visibility }" /></template>
     <template #actions>
       <UButton
         v-if="canManageCollections"
@@ -120,107 +119,106 @@ async function createCollection() {
         @click="openCreateCollection"
       />
     </template>
-    <SkeletonList v-if="!hydrated || pending" :rows="5" />
-    <UAlert
-      v-else-if="error"
-      color="error"
-      variant="subtle"
-      title="专题加载失败"
-      ><template #actions><UButton label="重试" @click="refresh()" /></template
-    ></UAlert>
-    <section
-      v-else-if="data.items.length"
-      class="overflow-hidden rounded-xl border border-default bg-default"
-      aria-label="专题列表"
-    >
-      <div
-        class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-3 border-b border-default bg-elevated/50 px-4 py-2 text-xs font-medium text-muted md:grid-cols-[minmax(0,1fr)_6rem_8rem_5rem]"
-      >
-        <span>专题</span>
-        <span>图片</span>
-        <span class="hidden md:inline">状态</span>
-        <span class="text-right">操作</span>
-      </div>
-      <article
-        v-for="item in pagedCollections"
-        :key="item.id"
-        class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-3 border-b border-default p-4 last:border-b-0 md:grid-cols-[minmax(0,1fr)_6rem_8rem_5rem]"
-      >
-        <div class="flex min-w-0 items-center gap-3">
-          <div class="hidden aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-lg bg-elevated sm:block">
-            <img
-              v-if="item.coverAssetId"
-              v-bind="galleryImageSources(item, 'grid', false)"
-              :alt="item.coverAltText || item.name"
-              class="size-full object-cover"
-            />
-            <span v-else class="grid size-full place-items-center text-muted">
-              <UIcon name="i-tabler-photo-plus" class="size-5" />
-            </span>
+    <section class="yueli-card overflow-hidden" aria-label="专题列表">
+      <CollectionHeaderTools embedded v-model:search="search" label="专题搜索与筛选" search-placeholder="名称、slug 或说明" :filter-count="visibility === 'all' ? 0 : 1" :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:[{label:'全部',value:'all'},{label:'公开',value:'public'},{label:'私密',value:'private'}]}]" @filters="values => { visibility = String(values.visibility) as typeof visibility }" />
+      <SkeletonList v-if="!hydrated || pending" :rows="5" />
+      <UAlert
+        v-else-if="error"
+        color="error"
+        variant="subtle"
+        title="专题加载失败"
+        ><template #actions><UButton label="重试" @click="refresh()" /></template
+      ></UAlert>
+      <template v-else-if="data.items.length">
+        <div
+          class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-3 border-b border-default bg-elevated/50 px-4 py-2 text-xs font-medium text-muted md:grid-cols-[minmax(0,1fr)_6rem_8rem_5rem]"
+        >
+          <span>专题</span>
+          <span>图片</span>
+          <span class="hidden md:inline">状态</span>
+          <span class="text-right">操作</span>
+        </div>
+        <article
+          v-for="item in pagedCollections"
+          :key="item.id"
+          class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-3 border-b border-default p-4 last:border-b-0 md:grid-cols-[minmax(0,1fr)_6rem_8rem_5rem]"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="hidden aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-lg bg-elevated sm:block">
+              <img
+                v-if="item.coverAssetId"
+                v-bind="galleryImageSources(item, 'grid', false)"
+                :alt="item.coverAltText || item.name"
+                class="size-full object-cover"
+              />
+              <span v-else class="grid size-full place-items-center text-muted">
+                <UIcon name="i-tabler-photo-plus" class="size-5" />
+              </span>
+            </div>
+            <div class="min-w-0">
+              <NuxtLink
+                :to="`/manage/collections/${encodeURIComponent(item.id)}`"
+                class="block truncate text-sm font-medium text-highlighted hover:text-primary"
+                :aria-label="`编辑专题：${item.name}`"
+              >
+                {{ item.name }}
+              </NuxtLink>
+              <p class="mt-1 truncate text-xs text-muted">
+                /collections/{{ item.slug || "未设置-slug" }}
+              </p>
+            </div>
           </div>
-          <div class="min-w-0">
-            <NuxtLink
-              :to="`/manage/collections/${encodeURIComponent(item.id)}`"
-              class="block truncate text-sm font-medium text-highlighted hover:text-primary"
-              :aria-label="`编辑专题：${item.name}`"
+          <span class="text-xs tabular-nums text-muted">{{ item.itemCount }}</span>
+          <span class="hidden text-xs text-muted md:inline">
+            {{ item.visibility === "public" ? "公开" : "私有" }}
+          </span>
+          <div class="flex items-center justify-end gap-1">
+            <UTooltip
+              v-if="item.visibility === 'public' && item.slug"
+              text="查看公开专题"
             >
-              {{ item.name }}
-            </NuxtLink>
-            <p class="mt-1 truncate text-xs text-muted">
-              /collections/{{ item.slug || "未设置-slug" }}
-            </p>
+              <UButton
+                :to="`/collections/${item.slug}`"
+                target="_blank"
+                rel="noopener"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                square
+                icon="i-tabler-external-link"
+                :aria-label="`查看公开专题：${item.name}`"
+              />
+            </UTooltip>
+            <UTooltip :text="canManageCollections ? '编辑专题' : '查看专题'">
+              <UButton
+                :to="`/manage/collections/${encodeURIComponent(item.id)}`"
+                :icon="canManageCollections ? 'i-tabler-pencil' : 'i-tabler-eye'"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                square
+                :aria-label="`${canManageCollections ? '编辑' : '查看'}专题：${item.name}`"
+              />
+            </UTooltip>
           </div>
+        </article>
+        <div
+          v-if="!filteredCollections.length"
+          class="grid min-h-48 place-items-center px-6 py-10 text-center text-sm text-muted"
+        >
+          没有匹配的专题。
         </div>
-        <span class="text-xs tabular-nums text-muted">{{ item.itemCount }}</span>
-        <span class="hidden text-xs text-muted md:inline">
-          {{ item.visibility === "public" ? "公开" : "私有" }}
-        </span>
-        <div class="flex items-center justify-end gap-1">
-          <UTooltip
-            v-if="item.visibility === 'public' && item.slug"
-            text="查看公开专题"
-          >
-            <UButton
-              :to="`/collections/${item.slug}`"
-              target="_blank"
-              rel="noopener"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              square
-              icon="i-tabler-external-link"
-              :aria-label="`查看公开专题：${item.name}`"
-            />
-          </UTooltip>
-          <UTooltip :text="canManageCollections ? '编辑专题' : '查看专题'">
-            <UButton
-              :to="`/manage/collections/${encodeURIComponent(item.id)}`"
-              :icon="canManageCollections ? 'i-tabler-pencil' : 'i-tabler-eye'"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              square
-              :aria-label="`${canManageCollections ? '编辑' : '查看'}专题：${item.name}`"
-            />
-          </UTooltip>
+        <div class="border-t border-default p-3 sm:px-4">
+          <CollectionFooter :page="collectionPage" :total="filteredCollections.length" label="专题分页" :size="collectionPageSize" :total-pages="Math.max(1, Math.ceil((filteredCollections.length) / (collectionPageSize)))" :page-size-options="[20, 40, 60]" @update:page="collectionPage = $event" @update:size="collectionPageSize = $event" />
         </div>
-      </article>
-      <div
-        v-if="!filteredCollections.length"
-        class="grid min-h-48 place-items-center px-6 py-10 text-center text-sm text-muted"
-      >
-        没有匹配的专题。
-      </div>
-      <div class="border-t border-default p-3 sm:px-4">
-        <CollectionFooter :page="collectionPage" :total="filteredCollections.length" label="专题分页" :size="collectionPageSize" :total-pages="Math.max(1, Math.ceil((filteredCollections.length) / (collectionPageSize)))" :page-size-options="[20, 40, 60]" @update:page="collectionPage = $event" @update:size="collectionPageSize = $event" />
-      </div>
+      </template>
+      <ManageEmpty
+        v-else
+        icon="i-tabler-folders"
+        title="还没有专题"
+        description="从私有专题开始整理，准备好后再公开。"
+      />
     </section>
-    <ManageEmpty
-      v-else
-      icon="i-tabler-folders"
-      title="还没有专题"
-      description="从私有专题开始整理，准备好后再公开。"
-    />
     <USlideover
       v-if="canManageCollections"
       v-model:open="createOpen"
