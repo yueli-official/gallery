@@ -13,7 +13,7 @@ func TestAdminCommentContextSurvivesFiltering(t *testing.T) {
 	const imageID = "01990000-0000-7000-8a00-000000000091"
 	const parentID = "01990000-0000-7000-8c00-000000000091"
 	const replyID = "01990000-0000-7000-8c00-000000000092"
-	if _, err := f.SQL.Exec(`INSERT INTO gallery_images (id,asset_id,title,alt_text,width,height,processing_state,review_state,publication_state,safety_state,public_rendition_ready) VALUES ($1,'01990000-0000-7000-8b00-000000000091','Context test','Context test',1600,900,'ready','approved','draft','safe',TRUE)`, imageID); err != nil {
+	if _, err := f.SQL.Exec(`INSERT INTO gallery_images (id, public_id,asset_id,title,alt_text,width,height,processing_state,review_state,publication_state,safety_state,public_rendition_ready) VALUES ($1, 'M8x5aBB1','01990000-0000-7000-8b00-000000000091','Context test','Context test',1600,900,'ready','approved','draft','safe',TRUE)`, imageID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.SQL.Exec(`INSERT INTO gallery_comments (id,image_id,author_name,content,status) VALUES ($1,$2,'原作者',$3,'approved')`, parentID, imageID, strings.Repeat("原", 180)); err != nil {

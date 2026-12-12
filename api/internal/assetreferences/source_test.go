@@ -3,10 +3,11 @@ package assetreferences
 import (
 	"context"
 	"database/sql"
-	_ "github.com/lib/pq"
-	"github.com/yueli-official/asset/referencesync"
 	"os"
 	"testing"
+
+	_ "github.com/lib/pq"
+	"github.com/yueli-official/asset/referencesync"
 )
 
 func TestCommittedUsageLifecycle(t *testing.T) {
@@ -25,12 +26,12 @@ func TestCommittedUsageLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Rollback()
-	_, err = tx.Exec(`CREATE TEMP TABLE gallery_images(id uuid PRIMARY KEY,title text,asset_id uuid,publication_state text,deleted_at timestamptz,updated_at timestamptz DEFAULT NOW());
- INSERT INTO gallery_images(id,title,asset_id,publication_state) VALUES('019c1000-0000-7000-8100-000000000001','Image','019c1000-0000-7000-8100-000000000002','published')`)
+	_, err = tx.Exec(`CREATE TEMP TABLE gallery_images(id uuid PRIMARY KEY,public_id text NOT NULL,title text,asset_id uuid,publication_state text,deleted_at timestamptz,updated_at timestamptz DEFAULT NOW());
+ INSERT INTO gallery_images(id,public_id,title,asset_id,publication_state) VALUES('019c1000-0000-7000-8100-000000000001','M7n8a9bC','Image','019c1000-0000-7000-8100-000000000002','published')`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := ObjectSource()
+	source, err := ObjectSource("https://gallery.example")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +39,7 @@ func TestCommittedUsageLifecycle(t *testing.T) {
 	read := func(want int) {
 		t.Helper()
 		set, err := source.ReadReferenceObject(ctx, tx, key)
-		if err != nil || len(set.Assets) != want {
+		if err != nil || len(set.Assets) != want || set.URL != "https://gallery.example/images/M7n8a9bC" {
 			t.Fatalf("owner=%+v err=%v", set, err)
 		}
 	}

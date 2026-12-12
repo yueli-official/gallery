@@ -2,65 +2,20 @@ package dao_test
 
 import (
 	"context"
-	"database/sql"
-	"fmt"
-	"os"
+	"net"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
-	_ "github.com/gogf/gf/contrib/drivers/pgsql/v2"
-	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/lib/pq"
 
 	"github.com/yueli-official/foundation/go/classification"
-	"github.com/yueli-official/gallery/api/internal/dao"
 )
 
 func TestPostgreSQL18ClassificationGovernanceRoundTrip(t *testing.T) {
-	host := os.Getenv("GALLERY_PG_HOST")
-	if host == "" {
-		t.Skip("set GALLERY_PG_HOST to run the Gallery PostgreSQL 18.4 integration test")
-	}
-	port := integrationEnv("GALLERY_PG_PORT", "5432")
-	user := integrationEnv("GALLERY_PG_USER", "postgres")
-	password := os.Getenv("GALLERY_PG_PASS")
-	adminDSN := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=postgres sslmode=disable", host, port, user, password)
-	admin, err := sql.Open("postgres", adminDSN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-
-	database := fmt.Sprintf("gallery_classification_test_%d", time.Now().UnixNano())
-	if _, err := admin.Exec(`CREATE DATABASE ` + pq.QuoteIdentifier(database)); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		_, _ = admin.Exec(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1`, database)
-		_, _ = admin.Exec(`DROP DATABASE IF EXISTS ` + pq.QuoteIdentifier(database))
-	}()
-
-	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable", host, port, user, password, database)
-	sqlDB, err := sql.Open("postgres", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer sqlDB.Close()
-	var serverVersion int
-	if err := sqlDB.QueryRow(`SELECT current_setting('server_version_num')::int`).Scan(&serverVersion); err != nil {
-		t.Fatal(err)
-	}
-	if serverVersion < 180004 {
-		t.Fatalf("PostgreSQL %d is too old; Gallery requires 18.4", serverVersion)
-	}
-	up, err := os.ReadFile("../../manifest/sql/migrations/0001_init.up.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := sqlDB.Exec(string(up)); err != nil {
-		t.Fatalf("apply Gallery migration: %v", err)
-	}
+	fixture := newGalleryPG18Fixture(t)
+	sqlDB, store := fixture.SQL, fixture.Store
 
 	var catalogID, categoryID string
 	if err := sqlDB.QueryRow(`INSERT INTO gallery_classification_catalogs (id, catalog_key) VALUES ($1::uuid, 'gallery') RETURNING id::text`,
@@ -79,12 +34,6 @@ VALUES ($1::uuid, 'gallery.image.public', 1, 1, '{"category":{},"facets":[],"tag
 		t.Fatal(err)
 	}
 
-	databaseHandle, err := gdb.New(gdb.ConfigNode{Type: "pgsql", Host: host, Port: port, User: user, Pass: password, Name: database})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer databaseHandle.Close(context.Background())
-	store := dao.NewPG(databaseHandle)
 	snapshot, err := store.ClassificationSnapshot(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -117,11 +66,16 @@ VALUES ($1::uuid, 'gallery.image.public', 1, 1, '{"category":{},"facets":[],"tag
 		t.Fatalf("governance result = %#v", result)
 	}
 
-	listener := pq.NewListener(dsn, 100*time.Millisecond, time.Second, nil)
+	connection := fixture.Handle.GetConfig()
+	endpoint := url.URL{
+		Scheme: "postgres", Host: net.JoinHostPort(connection.Host, connection.Port),
+		User: url.UserPassword(connection.User, connection.Pass), Path: "/" + connection.Name, RawQuery: "sslmode=disable",
+	}
+	listener := pq.NewListener(endpoint.String(), 100*time.Millisecond, time.Second, nil)
+	defer listener.Close()
 	if err := listener.Listen("classification_catalog_changed"); err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
 	revision, err := store.ExecuteClassificationGovernance(context.Background(), "integration-test", factRequest, result.Plan)
 	if err != nil {
 		t.Fatal(err)
@@ -151,11 +105,4 @@ VALUES ($1::uuid, 'gallery.image.public', 1, 1, '{"category":{},"facets":[],"tag
 	if outboxCount != 1 {
 		t.Fatalf("outbox count = %d", outboxCount)
 	}
-}
-
-func integrationEnv(key, fallback string) string {
-	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-		return value
-	}
-	return fallback
 }

@@ -14,10 +14,10 @@ func TestPostgreSQL18CommentThreadsAndModeration(t *testing.T) {
 	const imageID = "01990000-0000-7000-8e00-000000000001"
 	if _, err := fixture.SQL.Exec(`
 INSERT INTO gallery_images (
-  id, asset_id, title, alt_text, width, height, processing_state,
+  id, public_id, asset_id, title, alt_text, width, height, processing_state,
   review_state, publication_state, safety_state, public_rendition_ready, published_at
 ) VALUES (
-  $1, '01990000-0000-7000-8f00-000000000001', '评论验收图片', '评论验收图片', 1200, 800,
+  $1, 'M8x5aBB1', '01990000-0000-7000-8f00-000000000001', '评论验收图片', '评论验收图片', 1200, 800,
   'ready', 'approved', 'published', 'safe', TRUE, NOW()
 )`, imageID); err != nil {
 		t.Fatal(err)

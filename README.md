@@ -46,6 +46,11 @@ corepack pnpm install --ignore-workspace --frozen-lockfile
 
 ## 聚焦验证
 
+图库数据库集成测试要求 PostgreSQL 18.4 及以上版本，并安装 pgvector 和 pg_trgm。
+设置 `GALLERY_PG_HOST` 启用，通过 `GALLERY_PG_PORT`、`GALLERY_PG_USER` 和
+`GALLERY_PG_PASS` 提供其余连接信息。账号须能创建数据库并安装所需扩展。
+每个用例独立建库，执行完整迁移和图片公开编号初始化，结束后回收。
+
 ```powershell
 cd api
 $env:GOWORK = "off"

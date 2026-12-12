@@ -7,6 +7,7 @@ import (
 	"github.com/yueli-official/gallery/api/internal/assetreferences"
 	"github.com/yueli-official/notification/review"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -109,11 +110,6 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	if reviewQueue != nil {
-		reviewCtx, stopReviews := context.WithCancel(ctx)
-		defer stopReviews()
-		go reviewQueue.Run(reviewCtx)
-	}
 	workCatalog, err := work.Compile(galleryservice.WorkDefinition())
 	if err != nil {
 		panic(err)
@@ -156,13 +152,6 @@ func main() {
 			panic(err)
 		}
 		store.SetWebhook(webhookRuntime.Hooks)
-		webhookContext, stopWebhook := context.WithCancel(context.Background())
-		defer stopWebhook()
-		go func() {
-			if runErr := webhookRuntime.Runner.Run(webhookContext); runErr != nil && !errors.Is(runErr, context.Canceled) {
-				g.Log().Error(ctx, "gallery webhook runner stopped", "error", runErr)
-			}
-		}()
 	}
 	service := galleryservice.New(store)
 	var (
@@ -229,15 +218,6 @@ func main() {
 	default:
 		panic("gallery.asset.deliveryMode must be public or signed")
 	}
-	processorCtx, stopProcessor := context.WithCancel(context.Background())
-	defer stopProcessor()
-	go func() {
-		if err := refRunner.Run(processorCtx); err != nil && !errors.Is(err, context.Canceled) {
-			g.Log().Error(ctx, "asset reference worker stopped:", err)
-		}
-	}()
-
-	go runSubmissionProcessor(processorCtx, service)
 	workerID := "gallery-worker"
 	if hostname, err := os.Hostname(); err == nil && hostname != "" {
 		workerID += ":" + hostname
@@ -253,11 +233,6 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	go func() {
-		if err := runner.Run(processorCtx); err != nil && !errors.Is(err, context.Canceled) {
-			g.Log().Error(ctx, "gallery work runner stopped", "error", err)
-		}
-	}()
 	jwks := appconfig.LoadJWKS(ctx)
 	verifier, err := runtime.NewRemoteVerifier(runtime.RemoteVerifierConfig{
 		JWKSURL: jwks.URL, Issuer: jwks.Issuer, Audience: jwks.Audience,
@@ -287,6 +262,32 @@ func main() {
 		Gallery:         service, Verifier: verifier, PersonalVerifier: personalVerifier,
 		PersonalSite: personalToken.SiteID, Authorization: authorizationService, Comments: comments,
 	})
+
+	workerCtx, stopWorkers := context.WithCancel(ctx)
+	var workers sync.WaitGroup
+	defer workers.Wait()
+	defer stopWorkers()
+	if reviewQueue != nil {
+		workers.Go(func() { reviewQueue.Run(workerCtx) })
+	}
+	if webhookRuntime != nil {
+		workers.Go(func() {
+			if runErr := webhookRuntime.Runner.Run(workerCtx); runErr != nil && !errors.Is(runErr, context.Canceled) {
+				g.Log().Error(ctx, "gallery webhook runner stopped", "error", runErr)
+			}
+		})
+	}
+	workers.Go(func() {
+		if err := refRunner.Run(workerCtx); err != nil && !errors.Is(err, context.Canceled) {
+			g.Log().Error(ctx, "asset reference worker stopped:", err)
+		}
+	})
+	workers.Go(func() { runSubmissionProcessor(workerCtx, service) })
+	workers.Go(func() {
+		if err := runner.Run(workerCtx); err != nil && !errors.Is(err, context.Canceled) {
+			g.Log().Error(ctx, "gallery work runner stopped", "error", err)
+		}
+	})
 	g.Log().Info(ctx, "gallery service starting")
 	httpServer.Run()
 }
@@ -294,7 +295,7 @@ func main() {
 func runSubmissionProcessor(ctx context.Context, service *galleryservice.Service) {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
-	for {
+	for ctx.Err() == nil {
 		processed, err := service.ProcessQueuedSubmissions(ctx, 8)
 		if err != nil && ctx.Err() == nil {
 			g.Log().Warning(ctx, "gallery submission processing batch failed", "error", err)
