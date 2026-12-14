@@ -83,7 +83,7 @@ function preventSwipeClick(event: MouseEvent) {
     @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
     <h2 class="sr-only" id="reel-label">{{ shuffled ? "随机画选" : "今日画选" }}</h2>
     <div ref="film" class="film" :class="{ dragging: offset }"
-      :style="{ '--aspect': current.width / current.height, '--drag': offset + 'px' }"
+      :style="{ '--drag': offset + 'px' }"
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="finish"
       @click.capture="preventSwipeClick" @dragstart.prevent>
       <div v-for="print in prints" :key="print.image.id" class="frame"
@@ -124,8 +124,9 @@ function preventSwipeClick(event: MouseEvent) {
 </template>
 
 <style scoped>
-.reel { padding-bottom: clamp(.85rem, 1.6vw, 1.8rem); }
+.reel { padding-bottom: var(--reel-padding); }
 .legend {
+  min-height: var(--legend-height);
   margin-inline: var(--gallery-inset);
   padding-top: 1.2rem;
   display: grid;
@@ -156,13 +157,12 @@ function preventSwipeClick(event: MouseEvent) {
 .film {
   --gap: clamp(.85rem,1.45vw,2rem);
   --limit: 68vw;
-  --height: min(52svh, 40vw, 45rem, var(--limit) / var(--aspect));
+  --height: var(--film-height);
   position: relative;
   height: var(--height);
   overflow: clip;
   touch-action: pan-y pinch-zoom;
   user-select: none;
-  transition: height .38s ease;
 }
 .frame {
   position: absolute;
@@ -205,7 +205,7 @@ function preventSwipeClick(event: MouseEvent) {
 }
 .arrows > button:hover { border-color: var(--gallery-ink); background: var(--gallery-ink); color: var(--gallery-canvas); }
 @media (max-width: 700px) {
-  .film { --gap: .62rem; --limit: 86vw; --height: min(59svh, var(--limit) / var(--aspect)); }
+  .film { --gap: .62rem; --limit: 86vw; }
   .legend { grid-template-columns: minmax(0, 1fr) auto auto; gap: .7rem; padding-top: .85rem; }
   .shuffle { font-size: .78rem; gap: .3rem; }
   .caption h3 { font-size: 1rem; }

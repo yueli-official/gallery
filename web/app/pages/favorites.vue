@@ -97,13 +97,7 @@ useSeoMeta({ title: "我的收藏", robots: "noindex,nofollow" });
         />
       </template>
     </GalleryArchiveHero>
-    <div v-if="!hydrated || pending" class="gallery-grid">
-      <USkeleton
-        v-for="index in 12"
-        :key="index"
-        class="aspect-[3/4] rounded-[0.9rem]"
-      />
-    </div>
+    <GalleryImageGrid v-if="!hydrated || (pending && !removing)" view="grid" loading :items="[]" aria-label="正在加载收藏" />
     <UAlert
       v-else-if="error"
       color="error"
@@ -111,8 +105,12 @@ useSeoMeta({ title: "我的收藏", robots: "noindex,nofollow" });
       title="收藏加载失败"
       ><template #actions><UButton label="重试" @click="refresh()" /></template
     ></UAlert>
-    <GalleryFavoriteGrid
+    <GalleryImageGrid
       v-else-if="images.length"
+      view="grid"
+      sequence-label="我的收藏"
+      priority favorites
+      :aria-busy="pending"
       :items="images"
       :removing="removing"
       @remove="removeFavorite"

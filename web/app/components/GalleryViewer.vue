@@ -27,7 +27,7 @@ const emit = defineEmits<{
   close: [];
   retry: [];
   navigate: [imageId: string];
-  explore: [session: ViewerNavigationSession, target: GalleryImageCard];
+  explore: [session: ViewerNavigationSession, target: GalleryImageCard, fromRelated?: boolean];
 }>();
 
 const missing = computed(() => props.errorStatus === 404 || props.errorStatus === 410);
@@ -57,15 +57,18 @@ const imageScale = computed(() => zoom.value ?? fitScale.value);
 const zoomPercent = computed(() => Math.round(imageScale.value * 100));
 const canZoomOut = computed(() => imageScale.value > .01);
 const canZoomIn = computed(() => imageScale.value < 4);
-const canPan = computed(() => image.value && (image.value.width * imageScale.value > viewport.value.width || image.value.height * imageScale.value > viewport.value.height));
+const canPan = computed(() => zoom.value !== null && image.value &&
+  zoom.value > Math.min(viewport.value.width / image.value.width, viewport.value.height / image.value.height));
 const viewerLabel = computed(() =>
   props.image ? `图片详情：${props.image.title}` : "图片详情",
 );
-const mediaStyle = computed(() => ({
+// Fit inside the canvas from the first paint, including while a new source
+// decodes. Only explicit zoom needs a box larger than the viewport.
+const mediaStyle = computed(() => zoom.value === null ? { maxWidth: "100%", maxHeight: "100%" } : {
   width: `${(image.value?.width || 0) * imageScale.value}px`,
   height: `${(image.value?.height || 0) * imageScale.value}px`,
   transform: `translate3d(${pan.value.x}px, ${pan.value.y}px, 0)`,
-}));
+});
 
 function clampPan(x = pan.value.x, y = pan.value.y): void {
   const maxX = Math.max(0, ((image.value?.width || 0) * imageScale.value - viewport.value.width) / 2);
@@ -90,7 +93,13 @@ function resetMedia(): void {
 }
 
 function changeZoom(delta: number): void {
-  setZoom(imageScale.value + delta);
+  const scale = imageScale.value;
+  // Small fit scales need smaller steps. Zooming back through fit should
+  // restore automatic sizing, including when the device rotates.
+  const next = delta > 0 ? Math.min(scale + delta, scale * 1.5) : Math.max(scale + delta, scale / 1.5);
+  const fit = fitScale.value;
+  if ((scale > fit && next <= fit) || (scale < fit && next >= fit)) resetMedia();
+  else setZoom(next);
 }
 
 function setZoom(value: number): void {
@@ -122,8 +131,13 @@ function toggleQuiet() {
 }
 
 function navigate(target?: GalleryImageCard): void {
-  if (!target) return;
+  if (!target || changing.value) return;
   emit("navigate", target.id);
+}
+
+function openRelated(target: GalleryImageCard) {
+  if (changing.value) return;
+  emit("explore", galleryGroup("相关图片", props.related.slice(0, 8), target.id), target, true);
 }
 
 function share(): void {
@@ -298,8 +312,9 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
     :description="missing ? '请核对图片链接，或返回图库浏览其他图片。' : '请稍后重新加载图片。'"><template #actions><UButton v-if="!missing" label="重试" @click="emit('retry')" /><UButton to="/images" label="返回图库" color="neutral" variant="outline" /></template></UAlert>
     <template v-else>
       <p v-if="downloadError" class="text-xs text-error text-center" role="alert">{{ downloadError }}</p>
+      <div class="detail-browse">
       <section ref="viewerElement" class="detail-viewer-column" :aria-label="`图片查看器：${image.title}`">
-     <div class="detail-image-stage" :style="{ '--photo-aspect': image.width / image.height }" :aria-busy="status==='pending'">
+     <div class="detail-image-stage" :aria-busy="status==='pending'">
       <div ref="viewportElement" class="detail-image-viewport" :class="{ 'can-pan':canPan, dragging:drag?.panning }"
         role="button" tabindex="0" :aria-label="quiet ? '显示看图工具' : '隐藏看图工具'" :aria-pressed="quiet"
         @keydown.enter.prevent="toggleQuiet" @keydown.space.prevent="toggleQuiet"
@@ -326,8 +341,9 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
      </div>
      <p v-if="viewerError" class="detail-viewer-error" role="alert">{{ viewerError }}</p>
     </section>
-      <GalleryExplore :image="image" :facets="classificationOptions?.facets || []" :related="related"
+      <GalleryExplore :inert="changing" :image="image" :facets="classificationOptions?.facets || []" :related="related"
         @navigate="emit('navigate', $event)" @explore="(session, target) => emit('explore', session, target)" />
+      </div>
       <USlideover v-model:open="infoOpen" title="图片信息" :description="image.title">
         <template #body>
           <div class="detail-information">
@@ -344,7 +360,13 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
         </template>
       </USlideover>
       <div class="more">
-        <section v-if="related.length" class="detail-related"><div class="gallery-section-heading"><h2>相关图片</h2><NuxtLink v-if="relatedBrowse" :to="relatedBrowse.to" class="text-xs text-muted">{{ relatedBrowse.label }} →</NuxtLink></div><GalleryImageGrid :items="related.slice(0,8)" heading-level="h3" view="related" /></section>
+        <section v-if="related.length" class="detail-related">
+          <div class="gallery-section-heading">
+            <h2>相关图片</h2>
+            <NuxtLink v-if="relatedBrowse" :to="relatedBrowse.to" class="text-xs text-muted">{{ relatedBrowse.label }} →</NuxtLink>
+          </div>
+          <GalleryImageGrid :items="related.slice(0, 8)" heading-level="h3" view="related" @related="openRelated" />
+        </section>
    <GalleryCommentSection :image-id="image.id" />
    <GalleryReportDialog v-model:open="reportOpen" :image-id="image.id" kind="report" />
       </div>
@@ -384,7 +406,7 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
 .detail-main-actions { display: flex; align-items: center; justify-self: end; gap: .5rem; }
 .detail-main-actions button { min-height: 2.35rem; }
 .detail-download-button { padding-inline: 1rem; }
-.detail-loading, .detail-image-stage { height: max(16rem, var(--stage-height)); }
+.detail-loading, .detail-image-stage { height: max(13rem, var(--stage-height)); }
 .detail-viewer-column { min-width: 0; }
 .detail-image-stage { position: relative; }
 .detail-image-viewport {
@@ -426,7 +448,7 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
 }
 .detail-viewer-tools { flex-wrap: wrap; min-height: var(--controls); padding: .35rem 1rem; }
 .detail-viewer-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
-.detail-zoom-value { min-width: 3.1rem; text-align: center; font: 500 .8rem var(--font-mono); }
+.detail-zoom-value { width: 3.1rem; text-align: center; font: 500 .8rem var(--font-mono); font-variant-numeric: tabular-nums; }
 .detail-zoom-slider { width: clamp(4rem,9vw,8rem); margin-inline: .5rem; accent-color: var(--gallery-ink); cursor: pointer; }
 .detail-viewer-error { padding: .5rem .8rem; font-size: .8rem; color: var(--ui-error); }
 .detail-viewer-column:fullscreen {
@@ -479,7 +501,6 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
   .leave span:not(.iconify) { display: none; }
   .leave { min-width: 1.8rem; }
   .detail-image-viewport { inset: 0; }
-  .gallery-detail:not(.is-quiet) .detail-viewer-column:not(:fullscreen) .detail-image-stage { height: max(13rem, min(var(--stage-height), max(43svh, 100vw / var(--photo-aspect)))); }
   .detail-image-nav, .detail-viewer-column:fullscreen .detail-image-nav { background: #0e101599; border-color: #ffffff29; color: white; }
   .detail-image-nav.is-previous { left: .45rem; }
   .detail-image-nav.is-next { right: .45rem; }
@@ -494,6 +515,19 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
   .detail-zoom-slider { display: none; }
   .detail-viewer-tools,.detail-zoom-controls { gap: .15rem; }
   .detail-viewer-tools { padding-inline: .35rem; }
+}
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 35rem) {
+  .gallery-detail {
+    --bar: 3rem;
+    --controls: 3rem;
+    --stage-height: calc(100svh - var(--bar) - var(--controls));
+  }
+  .detail-browse { display: grid; grid-template-columns: minmax(0, 1fr) clamp(10rem, 26vw, 15rem); }
+  .detail-loading, .detail-image-stage { height: var(--stage-height); }
+  .detail-image-viewport { inset: 0; }
+  .detail-viewer-tools { gap: .2rem; padding: .15rem .35rem; }
+  .detail-image-nav { background: #0e101599; border-color: #ffffff29; color: white; }
+  .detail-zoom-slider { display: none; }
 }
 @media (max-width: 365px) {
   .detail-fit-controls :deep([data-slot="label"]) { display: none; }

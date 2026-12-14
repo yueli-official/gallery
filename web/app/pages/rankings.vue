@@ -68,13 +68,7 @@ useSeoMeta({
     <span class="ranking-total font-numeric">TOP {{ images.length }}</span>
     </div>
 
-    <div v-if="status === 'pending'" class="gallery-grid">
-      <USkeleton
-        v-for="index in 15"
-        :key="index"
-        class="aspect-[3/4] rounded-[0.9rem]"
-      />
-    </div>
+    <GalleryImageGrid v-if="status === 'pending'" view="grid" ranked loading :items="[]" aria-label="正在加载排行" />
     <UAlert
       v-else-if="error"
       color="error"

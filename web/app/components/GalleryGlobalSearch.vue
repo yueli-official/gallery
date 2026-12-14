@@ -4,6 +4,7 @@ const route = useRoute();
 const router = useRouter();
 const gallerySite = useGallerySiteSettings();
 const query = ref("");
+const search = useTemplateRef<HTMLInputElement>("search");
 const resolvedPlaceholder = computed(
   () =>
     props.placeholder ||
@@ -27,6 +28,7 @@ async function submit(): Promise<void> {
   const value = query.value.trim();
   const tag = value.startsWith("#") ? value.slice(1).trim() : "";
   const state = parseGalleryCatalogState(route.path === "/" || route.path === "/images" ? route.query : {});
+  search.value?.blur();
   await router.push({
     path: "/images",
     query: galleryCatalogQuery({ ...state, page: 1, tag, q: tag ? "" : value }),
@@ -51,6 +53,7 @@ async function submit(): Promise<void> {
       <path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
     </svg>
     <input
+      ref="search"
       v-model="query"
       type="search"
       class="gallery-search-input"

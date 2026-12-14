@@ -155,7 +155,7 @@ async function save() {
       </div>
       <div class="actions">
         <span class="total" role="status">{{ resultCount }}</span>
-        <USelect v-if="!narrow" v-model="sortModel" :items="sorts" size="sm" variant="ghost" aria-label="图片排序" />
+        <USelect v-if="!narrow" class="desktop-sort" v-model="sortModel" :items="sorts" size="sm" variant="ghost" aria-label="图片排序" />
         <UPopover :content="{ align: 'end' }">
           <button class="display" type="button" aria-label="显示设置" title="显示设置">
             <UIcon :name="state.view === 'masonry' ? 'i-tabler-columns-3' : 'i-tabler-layout-grid'" />
@@ -208,9 +208,7 @@ async function save() {
             <UIcon name="i-tabler-bookmark-plus" />保存筛选
           </button>
         </div>
-        <div v-if="pending" class="catalog-skeleton" aria-label="正在加载图片">
-          <USkeleton v-for="i in 12" :key="i" class="aspect-[4/3]" />
-        </div>
+        <GalleryImageGrid v-if="pending" loading :items="[]" :view="state.view" :density="density" aria-label="正在加载图片" />
         <UAlert v-else-if="error" color="error" variant="subtle" title="图片没有加载成功">
           <template #actions><UButton label="重试" @click="refresh()" /></template>
         </UAlert>
@@ -365,7 +363,6 @@ async function save() {
 .clear { color: var(--gallery-muted); }
 .save { margin-left: auto; }
 .refinements button:hover { color: var(--gallery-ink); text-decoration: underline; }
-.catalog-skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
 .catalog-empty { display: grid; align-content: center; justify-items: center; gap: 1rem; min-height: 46dvh; }
 .catalog-empty .iconify { font-size: 2rem; color: var(--gallery-muted); }
 @media (max-width: 960px) {
@@ -373,13 +370,12 @@ async function save() {
   .catalog-toolbar { gap: .8rem; }
   .categories { gap: 1rem; }
   .actions { gap: .5rem; }
-  .total { display: none; }
+  .total, .desktop-sort { display: none; }
   .mobile-total { display: inline; }
   .categories button { font-size: .86rem; }
   .filter-button { min-height: 2.35rem; padding-inline: .65rem; gap: .25rem; }
   .display { min-width: 2.2rem; justify-content: center; padding-inline: 0; }
   .display .iconify:last-child { display: none; }
-  .catalog-skeleton { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; }
 }
 @media (max-width: 360px) {
   .categories { gap: .78rem; }

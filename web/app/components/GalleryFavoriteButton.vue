@@ -5,12 +5,16 @@ const props = defineProps<{
   imageId: string;
   title: string;
   inline?: boolean;
+  removable?: boolean;
+  disabled?: boolean;
 }>();
+const emit = defineEmits<{ remove: [] }>();
 const { loggedIn, login } = useAuth();
 const { call } = useGalleryApi();
 const notifier = createGalleryNotifier(useToast());
 const pending = ref(false);
-const saved = ref(false);
+const added = ref(false);
+const saved = computed(() => props.removable || added.value);
 
 async function save(): Promise<void> {
   if (pending.value || saved.value) return;
@@ -24,7 +28,7 @@ async function save(): Promise<void> {
       `/me/favorites/${encodeURIComponent(props.imageId)}`,
       { method: "PUT", body: { version: 0 } },
     );
-    saved.value = true;
+    added.value = true;
   } catch (reason: any) {
     notifier.add({
       title: "收藏没有保存",
@@ -46,9 +50,9 @@ async function save(): Promise<void> {
       'is-inline': inline,
       'cursor-wait opacity-65': pending,
     }"
-    :disabled="pending"
-    :aria-label="saved ? `已收藏：${title}` : `收藏：${title}`"
-    @click="save"
+    :disabled="disabled || pending"
+    :aria-label="removable ? `取消收藏：${title}` : saved ? `已收藏：${title}` : `收藏：${title}`"
+    @click="removable ? emit('remove') : save()"
   >
     <UIcon :name="saved ? 'i-tabler-heart-filled' : 'i-tabler-heart'" aria-hidden="true" />
   </button>
@@ -68,4 +72,5 @@ async function save(): Promise<void> {
 }
 .gallery-favorite-button.is-inline:is(:hover, .is-saved) { color: var(--gallery-accent); background: var(--gallery-accent-soft); }
 @media(max-width:700px){.gallery-favorite-button.is-inline{bottom:0}}
+.gallery-favorite-button.is-inline.is-saved:not(:hover) { background: transparent; }
 </style>

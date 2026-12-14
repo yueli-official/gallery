@@ -55,19 +55,44 @@ const items = computed(() => {
   if (active.value.query) return page.value?.items.filter(item => item.id !== props.image.id) || [];
   const { sequence, candidates } = navigation.value;
   const cards = new Map(candidates.map(item => [item.id, item]));
-  const start = Math.max(0, Math.min(sequence.index - 12, sequence.ids.length - 25));
-  return sequence.ids.slice(start, start + 25).flatMap(id => cards.get(id) || []);
+  // Keep the window on the displayed photo while the next request is pending.
+  const index = sequence.ids.indexOf(props.image.id);
+  // Keep whole rows in the three-column landscape preview.
+  const start = Math.max(0, Math.min(Math.floor((index - 12) / 3), Math.ceil((sequence.ids.length - 27) / 3))) * 3;
+  return sequence.ids.slice(start, start + 27).flatMap(id => cards.get(id) || []);
 });
 watch(() => props.image.id, () => { tab.value = "group"; });
 watch(tab, () => { void refresh(); });
-function center() {
-  const row = strip.value;
-  if (!row) return;
-  const thumb = row.querySelector<HTMLElement>('[aria-current="true"]');
-  row.scrollLeft = thumb ? thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2 : 0;
+// Preserve the selection when the preview window shifts or the phone rotates.
+function reveal(row: HTMLElement, shift = 0, center = false) {
+  const selected = row.querySelector<HTMLElement>('[aria-current="true"]');
+  if (!selected) return;
+  const style = getComputedStyle(row);
+  const vertical = style.flexWrap === "wrap";
+  const size = vertical ? selected.offsetHeight : selected.offsetWidth;
+  const start = vertical ? selected.offsetTop : selected.offsetLeft;
+  const extent = vertical ? row.clientHeight : row.clientWidth;
+  const inset = parseFloat(style.paddingLeft);
+  const min = start + size + inset - extent;
+  const max = start - inset;
+  const position = center ? start - (extent - size) / 2
+    : vertical ? row.scrollTop + shift / 3 * (selected.getBoundingClientRect().height + parseFloat(style.rowGap))
+    : row.scrollLeft + shift * (selected.getBoundingClientRect().width + parseFloat(style.columnGap));
+  row[vertical ? "scrollTop" : "scrollLeft"] = Math.max(min, Math.min(max, position));
 }
-onMounted(center);
-watch([items, pending], center, { flush: "post" });
+watch(strip, (row, _, onCleanup) => {
+  if (!row) return;
+  const observer = new ResizeObserver(() => reveal(row));
+  observer.observe(row);
+  onCleanup(() => observer.disconnect());
+});
+watch([strip, items, () => props.image.id, tab], ([row, cards, id, mode], [oldRow, oldCards, oldId, oldMode]) => {
+  if (!row || mode !== "group") return;
+  const sameStrip = row === oldRow && mode === oldMode;
+  if (sameStrip && id === oldId && cards[0]?.id === oldCards[0]?.id) return;
+  const previous = sameStrip ? oldCards.findIndex(card => card.id === id) : -1;
+  reveal(row, cards.findIndex(card => card.id === id) - previous, previous < 0);
+}, { flush: "post" });
 function choose(card: GalleryImageCard) {
   if (active.value.key === "group") {
     if (card.id !== props.image.id) emit("navigate", card.id);
@@ -110,8 +135,7 @@ function scroll(direction: number) {
     <div v-else ref="strip" class="strip">
       <button v-for="item in items" :key="item.id" type="button" :aria-label="'查看 · ' + item.title"
         :aria-current="item.id === image.id" :title="item.title" @click="choose(item)">
-        <img v-bind="galleryImageSources(item, 'thumbnail')" :alt="item.altText || item.title"
-          :style="{ aspectRatio: Math.min(1.9,Math.max(.75,item.width/item.height)) }" />
+        <img v-bind="galleryImageSources(item, 'thumbnail')" :alt="item.altText || item.title" />
       </button>
     </div>
   </section>
@@ -128,9 +152,11 @@ function scroll(direction: number) {
 .paths button:hover, .all:hover, .arrows button:hover { color: var(--gallery-accent); }
 .paths i { width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid #8886; }
 .arrows button { height: 2.25rem; width: 2.25rem; justify-content: center; font-size: 1.1rem; }
-.strip, .notice { position: relative; gap: .45rem; height: var(--strip); overflow-x: auto; padding: .25rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+.strip, .notice { --gap: .45rem; position: relative; gap: var(--gap); height: var(--strip); overflow-x: auto; padding: .25rem; scrollbar-width: none; overscroll-behavior-x: contain; }
 .strip button, .strip img, .strip > div { flex: none; height: 100%; border-radius: .17rem; }
-.strip img { width: auto; object-fit: cover; }
+.strip button { aspect-ratio: 4 / 5; overflow: hidden; }
+.strip { overflow-anchor: none; }
+.strip img { width: 100%; object-fit: cover; }
 .strip button[aria-current=true] { outline: 2px solid var(--gallery-mark); outline-offset: 2px; }
 .strip:has([aria-current=true]) button:not(:hover,[aria-current=true]) { opacity: .72; }
 .notice { justify-content: center; color: var(--gallery-muted); }
@@ -141,5 +167,15 @@ function scroll(direction: number) {
   .arrows { display: none; }
   .explore { font-size: .78rem; }
   .line { gap: .65rem; }
+}
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 35rem) {
+  .explore { min-width: 0; height: calc(100svh - var(--bar)); margin: 0; padding: 0 .5rem .5rem; }
+  .line { border: 0; gap: .4rem; }
+  .paths { gap: .75rem; }
+  .arrows { display: none; }
+  .strip, .notice { height: calc(100% - 2.75rem); }
+  .strip { flex-wrap: wrap; align-content: start; overflow: hidden auto; overscroll-behavior: contain; }
+  .strip button, .strip > div { width: calc((100% - 2 * var(--gap)) / 3); height: auto; aspect-ratio: 4 / 5; position: relative; }
+  .strip img { display: block; position: absolute; inset: 0; }
 }
 </style>

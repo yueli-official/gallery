@@ -14,15 +14,16 @@ const selected = computed(() => Math.max(0, picks.value.findIndex(item => item.p
 function select(index: number) {
   void router.replace({ query: { ...route.query, pick: index ? picks.value[index]?.publicId : undefined } });
 }
-async function shuffle() {
-  await router.push({ query: { ...route.query, seed: createBrowserUUID(), pick: undefined } });
-  window.scrollTo({ top: 0, behavior: "instant" });
+function shuffle() {
+  void router.push({ query: { ...route.query, seed: createBrowserUUID(), pick: undefined } });
 }
 </script>
 
 <template>
   <div class="picks">
-    <USkeleton v-if="pending" class="feature-placeholder" aria-label="正在加载图片" />
+    <div v-if="pending" class="feature-placeholder" aria-label="正在加载图片">
+      <USkeleton class="placeholder-print" />
+    </div>
     <UAlert v-else-if="error" class="error" color="error" variant="subtle" title="图片没有加载成功">
       <template #actions><UButton label="重试" @click="refresh()" /></template>
     </UAlert>
@@ -34,5 +35,17 @@ async function shuffle() {
 
 <style scoped>
 .error { margin-inline: var(--gallery-inset); }
-.feature-placeholder { margin: 4rem auto; width: 65%; height: min(52svh, 40vw); }
+.picks {
+  --film-height: min(52svh, 40vw, 45rem);
+  --legend-height: 5.25rem;
+  --reel-padding: clamp(.85rem, 1.6vw, 1.8rem);
+}
+.feature-placeholder { padding-bottom: calc(var(--legend-height) + var(--reel-padding)); }
+.placeholder-print { margin-inline: auto; width: min(86%, var(--film-height)); height: var(--film-height); }
+@media (max-width: 700px) {
+  .picks { --film-height: min(50svh, 92vw); --legend-height: 4rem; }
+}
+@media (max-width: 540px) {
+  .picks { --legend-height: 5.65rem; }
+}
 </style>

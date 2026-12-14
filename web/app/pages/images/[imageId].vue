@@ -48,7 +48,21 @@ if (import.meta.server && error.value) {
 const image = computed(() => data.value?.image);
 const related = computed(() => relatedData.value?.owner === image.value?.id ? relatedData.value?.items || [] : []);
 const navigationSession = useGalleryViewerNavigation(data.value?.image.id || "");
-const history = shallowRef<{ session: ViewerNavigationSession; image: GalleryImageCard }[]>([]);
+type RelatedPosition = { owner: string; href: string; top: number };
+const history = shallowRef<{
+  session: ViewerNavigationSession;
+  image: GalleryImageCard;
+  position?: RelatedPosition;
+}[]>([]);
+let returning: RelatedPosition | undefined;
+watch(relatedData, (result) => {
+  if (!returning || result?.owner !== returning.owner || image.value?.id !== returning.owner) return;
+  const { href, top } = returning;
+  returning = undefined;
+  const links = document.querySelectorAll<HTMLAnchorElement>(".detail-related .gallery-image-link");
+  Array.from(links).find(link => link.pathname === href)?.focus({ preventScroll: true });
+  window.scrollTo({ top, behavior: "instant" });
+}, { flush: "post" });
 const returnTitle = computed(() => history.value.at(-1)?.image.title);
 const sequence = computed({
   get: () => navigationSession.value.sequence,
@@ -247,22 +261,28 @@ function closeViewer(): void {
     history.value = history.value.slice(0, -1);
     navigationSession.value = entry.session;
     navigate(entry.image.id);
+    returning = entry.position;
     return;
   }
   void router.replace(closeTarget.value);
 }
 
-function explore(session: ViewerNavigationSession, target: GalleryImageCard) {
+function explore(session: ViewerNavigationSession, target: GalleryImageCard, fromRelated = false) {
   if (!image.value || status.value === "pending") return;
-  history.value = [...history.value, { session: navigationSession.value, image: image.value }];
+  const position = fromRelated
+    ? { owner: image.value.id, href: `/images/${encodeURIComponent(target.publicId)}`, top: window.scrollY }
+    : undefined;
+  history.value = [...history.value, { session: navigationSession.value, image: image.value, position }];
   navigationSession.value = session;
   navigate(target.id);
+  if (fromRelated) window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function navigate(targetId: string): void {
-  sequence.value = moveViewerSequence(sequence.value, targetId);
   const target = candidateMap.value.get(targetId);
   if (!target) return;
+  returning = undefined;
+  sequence.value = moveViewerSequence(sequence.value, targetId);
   void router.replace(`/images/${encodeURIComponent(target.publicId)}`);
 }
 

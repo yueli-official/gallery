@@ -6,14 +6,24 @@ const props = withDefaults(defineProps<{
   priority?: boolean;
   headingLevel?: "h2" | "h3";
   ranked?: boolean;
+  favorites?: boolean;
+  removing?: string;
+  loading?: boolean;
   sequenceLabel?: string;
   density?: "compact" | "regular" | "large";
   view?: "grid" | "masonry" | "related" | "flow";
 }>(), { view: "masonry" });
+const emit = defineEmits<{
+  remove: [imageId: string];
+  related: [image: GalleryImageCard];
+}>();
 const navigation = useGalleryViewerNavigation();
 function open(event: MouseEvent, image: GalleryImageCard) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-  if (props.sequenceLabel) {
+  if (props.view === "related") {
+    event.preventDefault();
+    emit("related", image);
+  } else if (props.sequenceLabel) {
     navigation.value = galleryGroup(props.sequenceLabel, props.items, image.id);
   }
 }
@@ -21,11 +31,20 @@ function open(event: MouseEvent, image: GalleryImageCard) {
 
 <template>
   <div class="gallery-image-grid" :class="['is-' + view, density, { album: !ranked && view !== 'related' }]">
+    <template v-if="loading">
+      <div v-for="i in 12" :key="i" class="gallery-image-card" aria-hidden="true">
+        <USkeleton class="print" />
+        <div class="image-caption">
+          <USkeleton class="w-2/3 h-[1.5em]" />
+          <p v-if="ranked"><span class="w-1/2 h-[1.5em]" /></p>
+        </div>
+      </div>
+    </template>
     <article v-for="(image, index) in items" :key="image.id" class="gallery-image-card"
-      :style="{ '--ratio': image.width / image.height }">
+      :style="view === 'flow' ? { '--ratio': image.width / image.height } : undefined">
       <NuxtLink :to="`/images/${encodeURIComponent(image.publicId)}`" class="gallery-image-link"
         @click.capture="open($event, image)">
-        <div class="print" :style="{ backgroundColor: view === 'grid' ? undefined : image.dominantColor }">
+        <div class="print" :style="{ backgroundColor: view === 'grid' || view === 'related' ? undefined : image.dominantColor }">
           <img v-bind="galleryImageSources(image, 'masonry', Boolean(priority && index < 6))"
             :alt="image.altText || image.title" :width="image.width" :height="image.height" />
           <span v-if="ranked" class="image-rank" :class="{ 'is-podium': index < 3 }">
@@ -35,11 +54,13 @@ function open(event: MouseEvent, image: GalleryImageCard) {
         <div class="image-caption">
           <component :is="props.headingLevel || 'h2'">{{ image.title }}</component>
           <p><span v-if="image.primaryCategory">{{ image.primaryCategory }}</span>
-            <span class="dimensions">{{ image.width }} × {{ image.height }}</span>
+            <span v-if="favorites" class="dimensions">♥ {{ compactMetric(image.metrics.favorites) }}</span>
+            <span v-else class="dimensions">{{ image.width }} × {{ image.height }}</span>
           </p>
         </div>
       </NuxtLink>
-      <GalleryFavoriteButton inline :image-id="image.id" :title="image.title" />
+      <GalleryFavoriteButton inline :image-id="image.id" :title="image.title" :removable="favorites"
+        :disabled="!!removing" @remove="emit('remove', image.id)" />
     </article>
   </div>
 </template>
@@ -72,11 +93,14 @@ function open(event: MouseEvent, image: GalleryImageCard) {
   background: var(--gallery-viewer-canvas);
 }
 .print img { display: block; width: 100%; height: auto; transition: transform .35s ease; }
-.is-grid:not(.album) img { aspect-ratio: 4/3; object-fit: contain; }
-.is-related img { aspect-ratio: 4/3; object-fit: cover; }
-.image-caption { padding: .65rem 2.2rem 0 0; }
+.is-grid .print, .gallery-image-card > .print { aspect-ratio: 3 / 4; }
+.is-grid:not(.album) .print { aspect-ratio: 4 / 3; }
+.is-grid .print img { height: 100%; object-fit: contain; }
+.is-related .print { aspect-ratio: 4 / 3; background: var(--gallery-viewer-canvas); }
+.is-related .print img { height: 100%; object-fit: contain; }
+.image-caption { padding: .65rem 2.2rem 0 0; font-size: .91rem; }
 .image-caption h2, .image-caption h3 {
-  font-size: .91rem;
+  font-size: inherit;
   font-weight: 600;
   line-height: 1.5;
   overflow: hidden;
@@ -105,13 +129,7 @@ function open(event: MouseEvent, image: GalleryImageCard) {
 }
 .image-rank.is-podium { background: var(--gallery-accent); color: var(--gallery-on-accent); }
 .album { --gap: clamp(.45rem, .9vw, .95rem); row-gap: var(--gap); }
-.album.is-grid { display: flex; flex-wrap: wrap; --row-height: clamp(13rem, 16vw, 21rem); }
-.album.is-grid.compact { --row-height: clamp(8rem, 10.5vw, 12rem); --gap: .5rem; }
-.album.is-grid.large { --row-height: clamp(20rem, 28vw, 34rem); }
-.album.is-grid .gallery-image-card {
-  flex: var(--ratio) 1 calc(var(--ratio) * var(--row-height));
-  max-width: min(100%, calc(var(--row-height) * max(1, var(--ratio)) * 1.6));
-}
+.album.is-grid.compact { --gap: .5rem; }
 .album.is-masonry .gallery-image-card { margin-bottom: var(--gap); }
 @media (hover:hover) and (pointer:fine) {
   .album .image-caption {
@@ -130,7 +148,8 @@ function open(event: MouseEvent, image: GalleryImageCard) {
 }
 @media (hover:none), (pointer:coarse) {
   .album .image-caption p { display: none; }
-  .album .image-caption { padding-block: .55rem; }
+  .album .image-caption { display: flex; align-items: center; height: 2.5rem; padding: 0 2.5rem 0 0; }
+  .album .gallery-favorite-button.is-inline { inset: auto 0 0 auto; width: 2.5rem; height: 2.5rem; }
 }
 .is-related { grid-template-columns: repeat(4,minmax(0,1fr)); }
 @container gallery-related (max-width:51.99rem){.is-related{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -146,15 +165,9 @@ function open(event: MouseEvent, image: GalleryImageCard) {
   .is-masonry.compact { columns: 3; }
   .compact { --gap: .4rem; }
   .compact .image-caption p { display: none; }
-  .compact .image-caption { padding-top: .75rem; padding-bottom: .55rem; }
   .is-grid.large { grid-template-columns: 1fr; }
   .is-masonry.large { columns: 1; }
-  .album.is-grid { --row-height: 32vw; }
-  .album.is-grid.compact { --row-height: 21vw; }
-  .album.is-grid.large .gallery-image-card { flex: 0 0 100%; max-width: none; }
-  .album.is-grid .gallery-image-card { min-width: min(26vw,100%); }
-  .image-caption { padding-top: .5rem; }
-  .image-caption h2, .image-caption h3 { font-size: .77rem; }
+  .image-caption { padding-top: .5rem; font-size: .77rem; }
   .image-caption p { font-size: .66rem; gap: .35rem; }
   .image-caption p span:first-child:not(:only-child) { display: none; }
 }
