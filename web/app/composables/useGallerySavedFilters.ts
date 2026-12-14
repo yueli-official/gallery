@@ -1,3 +1,4 @@
+import { createBrowserUUID } from "@yueli/nuxt-runtime/runtime";
 import type { GallerySavedFilter } from "~/types/presentation";
 
 const storageKey = "gallery-saved-filters";
@@ -75,7 +76,7 @@ export function useGallerySavedFilters() {
   function saveLocal(name: string, query: GallerySavedFilter["query"]) {
     const items = readLocalFilters();
     if (items.some(item => item.name === name)) return false;
-    updateLocal([{ id: crypto.randomUUID(), name, query }, ...items]);
+    updateLocal([{ id: createBrowserUUID(), name, query }, ...items]);
     return true;
   }
 

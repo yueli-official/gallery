@@ -265,46 +265,6 @@
       ]
     },
     {
-      "id": "gallery.get.api.v1.gallery.admin.collections",
-      "method": "GET",
-      "path": "/api/v1/gallery/admin/collections",
-      "success": {
-        "status": 200,
-        "kind": "collection",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.ListEditorialCollectionsRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "common.unauthorized"
-      ]
-    },
-    {
-      "id": "gallery.get.api.v1.gallery.admin.collections.by-collectionId",
-      "method": "GET",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}",
-      "success": {
-        "status": 200,
-        "kind": "resource",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.GetEditorialCollectionRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "gallery.not_found",
-        "gallery.gone",
-        "common.unauthorized"
-      ]
-    },
-    {
       "id": "gallery.get.api.v1.gallery.admin.comments",
       "method": "GET",
       "path": "/api/v1/gallery/admin/comments",
@@ -438,46 +398,6 @@
         "status": 200,
         "kind": "resource",
         "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.PreviewSubmissionRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "gallery.not_found",
-        "gallery.gone",
-        "common.unauthorized"
-      ]
-    },
-    {
-      "id": "gallery.get.api.v1.gallery.collections",
-      "method": "GET",
-      "path": "/api/v1/gallery/collections",
-      "success": {
-        "status": 200,
-        "kind": "collection",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.ListCollectionsRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "common.unauthorized"
-      ]
-    },
-    {
-      "id": "gallery.get.api.v1.gallery.collections.by-slug",
-      "method": "GET",
-      "path": "/api/v1/gallery/collections/{slug}",
-      "success": {
-        "status": 200,
-        "kind": "resource",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.GetCollectionRes"
       },
       "errors": [
         "common.internal",
@@ -912,30 +832,6 @@
         "status": 200,
         "kind": "resource",
         "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.UpdateClassificationIdentityRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "gallery.not_found",
-        "gallery.gone",
-        "gallery.conflict",
-        "gallery.invalid_state",
-        "gallery.upstream_failed",
-        "common.unauthorized"
-      ]
-    },
-    {
-      "id": "gallery.patch.api.v1.gallery.admin.collections.by-collectionId",
-      "method": "PATCH",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}",
-      "success": {
-        "status": 200,
-        "kind": "resource",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.UpdateEditorialCollectionRes"
       },
       "errors": [
         "common.internal",
@@ -1401,52 +1297,6 @@
       ]
     },
     {
-      "id": "gallery.post.api.v1.gallery.admin.collections",
-      "method": "POST",
-      "path": "/api/v1/gallery/admin/collections",
-      "success": {
-        "status": 201,
-        "kind": "resource",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.CreateEditorialCollectionRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "gallery.conflict",
-        "gallery.invalid_state",
-        "gallery.upstream_failed",
-        "common.unauthorized"
-      ]
-    },
-    {
-      "id": "gallery.post.api.v1.gallery.admin.collections.by-collectionId.members",
-      "method": "POST",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}/members",
-      "success": {
-        "status": 200,
-        "kind": "resource",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.MutateEditorialMembersRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "gallery.not_found",
-        "gallery.gone",
-        "gallery.conflict",
-        "gallery.invalid_state",
-        "gallery.upstream_failed",
-        "common.unauthorized"
-      ]
-    },
-    {
       "id": "gallery.post.api.v1.gallery.admin.images.bulk",
       "method": "POST",
       "path": "/api/v1/gallery/admin/images/bulk",
@@ -1878,30 +1728,6 @@
         "status": 200,
         "kind": "resource",
         "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.SetAuthorizationRoleCapabilitiesRes"
-      },
-      "errors": [
-        "common.internal",
-        "common.rate_limited",
-        "common.validation_failed",
-        "gallery.not_initialized",
-        "gallery.authorization_unavailable",
-        "gallery.forbidden",
-        "gallery.not_found",
-        "gallery.gone",
-        "gallery.conflict",
-        "gallery.invalid_state",
-        "gallery.upstream_failed",
-        "common.unauthorized"
-      ]
-    },
-    {
-      "id": "gallery.put.api.v1.gallery.admin.collections.by-collectionId.order",
-      "method": "PUT",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}/order",
-      "success": {
-        "status": 200,
-        "kind": "resource",
-        "schemaRef": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.ReorderEditorialMembersRes"
       },
       "errors": [
         "common.internal",

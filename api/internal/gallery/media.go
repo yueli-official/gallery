@@ -61,14 +61,6 @@ func (s *Service) prepareCards(ctx context.Context, cards []model.ImageCard) err
 	return s.prepareMedia(ctx, targets)
 }
 
-func (s *Service) prepareCollections(ctx context.Context, values []model.Collection) error {
-	targets := make([]mediaTarget, 0, len(values))
-	for i := range values {
-		targets = append(targets, mediaTarget{values[i].CoverAssetID, &values[i].CoverDelivery})
-	}
-	return s.prepareMedia(ctx, targets)
-}
-
 func (s *Service) prepareAppearance(ctx context.Context, value *model.GalleryAppearance) error {
 	targets := []mediaTarget{{value.Sidebar.AssetID, &value.Sidebar.Delivery}}
 	for i := range value.Classification {

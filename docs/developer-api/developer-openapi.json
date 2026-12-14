@@ -318,36 +318,6 @@
         },
         "type": "object"
       },
-      "github.com.yueli-official.gallery.api.api.v1.CreateEditorialCollectionReq": {
-        "properties": {
-          "description": {
-            "format": "string",
-            "type": "string"
-          },
-          "name": {
-            "format": "string",
-            "type": "string"
-          },
-          "slug": {
-            "format": "string",
-            "type": "string"
-          },
-          "visibility": {
-            "format": "string",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "github.com.yueli-official.gallery.api.api.v1.CreateEditorialCollectionRes": {
-        "properties": {
-          "collection": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
-            "description": ""
-          }
-        },
-        "type": "object"
-      },
       "github.com.yueli-official.gallery.api.api.v1.CreateImageCommentRes": {
         "properties": {
           "comment": {
@@ -507,15 +477,6 @@
         },
         "type": "object"
       },
-      "github.com.yueli-official.gallery.api.api.v1.GetCollectionRes": {
-        "properties": {
-          "collection": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.CollectionDetail",
-            "description": ""
-          }
-        },
-        "type": "object"
-      },
       "github.com.yueli-official.gallery.api.api.v1.GetDiscoveryRes": {
         "properties": {
           "categories": {
@@ -569,15 +530,6 @@
         },
         "type": "object"
       },
-      "github.com.yueli-official.gallery.api.api.v1.GetEditorialCollectionRes": {
-        "properties": {
-          "collection": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.CollectionDetail",
-            "description": ""
-          }
-        },
-        "type": "object"
-      },
       "github.com.yueli-official.gallery.api.api.v1.GetFavoritesRes": {
         "properties": {
           "collection": {
@@ -616,6 +568,10 @@
       },
       "github.com.yueli-official.gallery.api.api.v1.GetSubmissionOptionsRes": {
         "properties": {
+          "adminSubmissionDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
           "categories": {
             "format": "[]model.ClassificationNode",
             "items": {
@@ -631,6 +587,26 @@
               "description": ""
             },
             "type": "array"
+          },
+          "guestSubmissionDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "guestSubmissionHourlyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "guestSubmissionsEnabled": {
+            "format": "bool",
+            "type": "boolean"
+          },
+          "memberSubmissionDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "memberSubmissionsEnabled": {
+            "format": "bool",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -760,32 +736,6 @@
           "nextCursor": {
             "format": "string",
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "github.com.yueli-official.gallery.api.api.v1.ListCollectionsRes": {
-        "properties": {
-          "items": {
-            "format": "[]model.Collection",
-            "items": {
-              "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
-              "description": ""
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "github.com.yueli-official.gallery.api.api.v1.ListEditorialCollectionsRes": {
-        "properties": {
-          "items": {
-            "format": "[]model.Collection",
-            "items": {
-              "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
-              "description": ""
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -944,15 +894,6 @@
         },
         "type": "object"
       },
-      "github.com.yueli-official.gallery.api.api.v1.MutateEditorialMembersRes": {
-        "properties": {
-          "collection": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
-            "description": ""
-          }
-        },
-        "type": "object"
-      },
       "github.com.yueli-official.gallery.api.api.v1.PersonalMediaAuthorizationReq": {
         "properties": {},
         "type": "object"
@@ -1006,15 +947,6 @@
         "type": "object"
       },
       "github.com.yueli-official.gallery.api.api.v1.RemoveFavoriteRes": {
-        "properties": {
-          "collection": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
-            "description": ""
-          }
-        },
-        "type": "object"
-      },
-      "github.com.yueli-official.gallery.api.api.v1.ReorderEditorialMembersRes": {
         "properties": {
           "collection": {
             "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
@@ -1093,6 +1025,10 @@
             "format": "string",
             "type": "string"
           },
+          "submissionPolicy": {
+            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.SubmissionPolicy",
+            "description": ""
+          },
           "title": {
             "format": "string",
             "type": "string"
@@ -1113,15 +1049,6 @@
         "properties": {
           "identity": {
             "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.ClassificationIdentityCreateResult",
-            "description": ""
-          }
-        },
-        "type": "object"
-      },
-      "github.com.yueli-official.gallery.api.api.v1.UpdateEditorialCollectionRes": {
-        "properties": {
-          "collection": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.Collection",
             "description": ""
           }
         },
@@ -2008,34 +1935,6 @@
       },
       "github.com.yueli-official.gallery.api.internal.model.Collection": {
         "properties": {
-          "coverAltText": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverAssetId": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverColor": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverDelivery": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.MediaDelivery",
-            "description": ""
-          },
-          "coverHeight": {
-            "format": "int",
-            "type": "integer"
-          },
-          "coverImageId": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverWidth": {
-            "format": "int",
-            "type": "integer"
-          },
           "createdAt": {
             "format": "*gtime.Time",
             "type": "string"
@@ -2068,18 +1967,6 @@
             "format": "string",
             "type": "string"
           },
-          "seoDescription": {
-            "format": "string",
-            "type": "string"
-          },
-          "seoTitle": {
-            "format": "string",
-            "type": "string"
-          },
-          "slug": {
-            "format": "string",
-            "type": "string"
-          },
           "updatedAt": {
             "format": "*gtime.Time",
             "type": "string"
@@ -2097,34 +1984,6 @@
       },
       "github.com.yueli-official.gallery.api.internal.model.CollectionDetail": {
         "properties": {
-          "coverAltText": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverAssetId": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverColor": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverDelivery": {
-            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.MediaDelivery",
-            "description": ""
-          },
-          "coverHeight": {
-            "format": "int",
-            "type": "integer"
-          },
-          "coverImageId": {
-            "format": "string",
-            "type": "string"
-          },
-          "coverWidth": {
-            "format": "int",
-            "type": "integer"
-          },
           "createdAt": {
             "format": "*gtime.Time",
             "type": "string"
@@ -2169,21 +2028,9 @@
             "format": "string",
             "type": "string"
           },
-          "seoDescription": {
-            "format": "string",
-            "type": "string"
-          },
-          "seoTitle": {
-            "format": "string",
-            "type": "string"
-          },
           "size": {
             "format": "int",
             "type": "integer"
-          },
-          "slug": {
-            "format": "string",
-            "type": "string"
           },
           "total": {
             "format": "int",
@@ -2688,6 +2535,10 @@
             "format": "string",
             "type": "string"
           },
+          "submissionPolicy": {
+            "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.internal.model.SubmissionPolicy",
+            "description": ""
+          },
           "title": {
             "format": "string",
             "type": "string"
@@ -2809,6 +2660,27 @@
           "updatedAt": {
             "format": "*gtime.Time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "github.com.yueli-official.gallery.api.internal.model.SubmissionPolicy": {
+        "properties": {
+          "adminDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "guestDailyLimit": {
+            "format": "int",
+            "type": "integer"
+          },
+          "mode": {
+            "format": "string",
+            "type": "string"
+          },
+          "userDailyLimit": {
+            "format": "int",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -3435,369 +3307,6 @@
         "x-yueli-pat-scope-any-of": [
           [
             "gallery.classification.read"
-          ]
-        ]
-      }
-    },
-    "/api/v1/gallery/admin/collections": {
-      "get": {
-        "operationId": "get_api_v1_gallery_admin_collections",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.ListEditorialCollectionsRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "List private and public editorial collections",
-        "tags": [
-          "Gallery admin"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          [
-            "gallery.collection.read"
-          ]
-        ]
-      },
-      "post": {
-        "operationId": "post_api_v1_gallery_admin_collections",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.CreateEditorialCollectionReq",
-                "description": ""
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.CreateEditorialCollectionRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "Create an editorial image collection",
-        "tags": [
-          "Gallery admin"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          [
-            "gallery.collection.manage"
-          ]
-        ]
-      }
-    },
-    "/api/v1/gallery/admin/collections/{collectionId}": {
-      "get": {
-        "operationId": "get_api_v1_gallery_admin_collections_collectionId",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "collectionId",
-            "required": true,
-            "schema": {
-              "format": "string",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "default": 1,
-              "format": "int",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "size",
-            "schema": {
-              "default": 60,
-              "format": "int",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.GetEditorialCollectionRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "Get one editorial collection with ordered members",
-        "tags": [
-          "Gallery admin"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          [
-            "gallery.collection.read"
-          ]
-        ]
-      },
-      "patch": {
-        "operationId": "patch_api_v1_gallery_admin_collections_collectionId",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "collectionId",
-            "required": true,
-            "schema": {
-              "format": "string",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "coverImageId": {
-                    "format": "string",
-                    "type": "string"
-                  },
-                  "description": {
-                    "format": "string",
-                    "type": "string"
-                  },
-                  "name": {
-                    "format": "string",
-                    "type": "string"
-                  },
-                  "seoDescription": {
-                    "format": "string",
-                    "type": "string"
-                  },
-                  "seoTitle": {
-                    "format": "string",
-                    "type": "string"
-                  },
-                  "slug": {
-                    "format": "string",
-                    "type": "string"
-                  },
-                  "version": {
-                    "format": "int64",
-                    "type": "integer"
-                  },
-                  "visibility": {
-                    "format": "string",
-                    "type": "string"
-                  }
-                },
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.UpdateEditorialCollectionRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "Update editorial metadata, SEO, cover and visibility",
-        "tags": [
-          "Gallery admin"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          [
-            "gallery.collection.manage"
-          ]
-        ]
-      }
-    },
-    "/api/v1/gallery/admin/collections/{collectionId}/members": {
-      "post": {
-        "operationId": "post_api_v1_gallery_admin_collections_collectionId_members",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "collectionId",
-            "required": true,
-            "schema": {
-              "format": "string",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "add": {
-                    "format": "[]string",
-                    "items": {
-                      "format": "string",
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "remove": {
-                    "format": "[]string",
-                    "items": {
-                      "format": "string",
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "version": {
-                    "format": "int64",
-                    "type": "integer"
-                  }
-                },
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.MutateEditorialMembersRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "Atomically add and remove editorial collection images",
-        "tags": [
-          "Gallery admin"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          [
-            "gallery.collection.manage"
-          ]
-        ]
-      }
-    },
-    "/api/v1/gallery/admin/collections/{collectionId}/order": {
-      "put": {
-        "operationId": "put_api_v1_gallery_admin_collections_collectionId_order",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "collectionId",
-            "required": true,
-            "schema": {
-              "format": "string",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "imageIds": {
-                    "format": "[]string",
-                    "items": {
-                      "format": "string",
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "version": {
-                    "format": "int64",
-                    "type": "integer"
-                  }
-                },
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.ReorderEditorialMembersRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "Replace the manual order for all editorial collection members",
-        "tags": [
-          "Gallery admin"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          [
-            "gallery.collection.manage"
           ]
         ]
       }
@@ -4828,99 +4337,6 @@
         ]
       }
     },
-    "/api/v1/gallery/collections": {
-      "get": {
-        "operationId": "get_api_v1_gallery_collections",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.ListCollectionsRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {},
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "List public editorial collections",
-        "tags": [
-          "Gallery collections"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          []
-        ]
-      }
-    },
-    "/api/v1/gallery/collections/{slug}": {
-      "get": {
-        "operationId": "get_api_v1_gallery_collections_slug",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "format": "string",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "default": 1,
-              "format": "int",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "size",
-            "schema": {
-              "default": 24,
-              "format": "int",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.GetCollectionRes",
-                  "description": ""
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {},
-          {
-            "DeveloperSite": [],
-            "DeveloperToken": []
-          }
-        ],
-        "summary": "Get a public editorial collection",
-        "tags": [
-          "Gallery collections"
-        ],
-        "x-yueli-pat-scope-any-of": [
-          []
-        ]
-      }
-    },
     "/api/v1/gallery/discovery": {
       "get": {
         "operationId": "get_api_v1_gallery_discovery",
@@ -5864,5 +5280,5 @@
     }
   },
   "x-yueli-deployment-status": "unknown",
-  "x-yueli-source-digest": "992b799b1e2125ec05ecfe98e3c6c77bf077aab3eb0484053eeb0ce45813d9f8"
+  "x-yueli-source-digest": "554767da6d134cf001b870527840d34c096ce406a39fe0ef3d5e6f0a6c36e564"
 }

@@ -6,11 +6,13 @@
   --font-mono: "Space Grotesk Variable", ui-monospace, monospace;
 }
 :root {
+  --gallery-serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --gallery-mark:#e7c68e;
   --gallery-title-page:clamp(1.45rem,2.2vw,1.85rem);--gallery-title-section:clamp(1.05rem,1.6vw,1.35rem);--gallery-on-accent:#fff;
-  color-scheme:light;--gallery-canvas:#ffffff;--gallery-panel:#f5f6f8;--gallery-panel-strong:#ffffff;
-  --gallery-ink:#20242b;--gallery-muted:#69717d;--gallery-line:#e2e5ea;--gallery-accent:#374151;
-  --gallery-accent-2:#374151;--gallery-accent-soft:#eceff3;--gallery-hero:#202630;
-  --gallery-viewer-canvas:#f0f2f5;--gallery-viewer-panel:#ffffff;--gallery-viewer-overlay:rgba(20,24,30,.9);
+  color-scheme:light;--gallery-canvas:#fcfdff;--gallery-panel:#f1f4fa;--gallery-panel-strong:#ffffff;
+  --gallery-ink:#141824;--gallery-muted:#606a7d;--gallery-line:#dfe4ee;--gallery-accent:#303846;
+  --gallery-accent-2:var(--gallery-accent);--gallery-accent-soft:#edf0f5;--gallery-hero:#202630;
+  --gallery-viewer-canvas:#f1f4fa;--gallery-viewer-panel:#ffffff;--gallery-viewer-overlay:rgba(20,24,30,.9);
   --ui-radius:.4rem;--ui-primary:var(--gallery-accent);--ui-bg:var(--gallery-panel-strong);--ui-bg-muted:var(--gallery-panel);
   --ui-bg-elevated:var(--gallery-panel);--ui-bg-accented:var(--gallery-accent-soft);--ui-border:var(--gallery-line);--ui-border-muted:var(--gallery-line);
   --ui-text:var(--gallery-ink);--ui-text-highlighted:var(--gallery-ink);--ui-text-muted:var(--gallery-muted);--ui-text-dimmed:var(--gallery-muted);
@@ -19,10 +21,10 @@
 }
 .dark {
   --gallery-on-accent:#141b25;
-  color-scheme:dark;--ui-text-inverted:#141b25;--gallery-canvas:#0f141c;--gallery-panel:#141b25;--gallery-panel-strong:#1b2430;
-  --gallery-ink:#f0eee7;--gallery-muted:#a3aab6;--gallery-line:#303946;--gallery-accent:#e7c68e;
-  --gallery-accent-2:#e7c68e;--gallery-accent-soft:#342f27;--gallery-hero:#10151e;
-  --gallery-viewer-canvas:#0c1118;--gallery-viewer-panel:#141b25;--gallery-viewer-overlay:rgba(10,15,22,.94);
+  color-scheme:dark;--ui-text-inverted:#141b25;--gallery-canvas:#0e1015;--gallery-panel:#191d25;--gallery-panel-strong:#222732;
+  --gallery-ink:#f4f6fc;--gallery-muted:#abb4c8;--gallery-line:#2b313d;--gallery-accent:var(--gallery-mark);
+  --gallery-accent-2:var(--gallery-accent);--gallery-accent-soft:#252931;--gallery-hero:#111522;
+  --gallery-viewer-canvas:#090b10;--gallery-viewer-panel:#191d25;--gallery-viewer-overlay:rgba(10,15,22,.94);
 }
 
 body.gallery-manage-active {
@@ -91,7 +93,7 @@ body.gallery-manage-active {
   --yueli-admin-search: var(--ui-bg-muted);
 }
 
-html{scroll-behavior:smooth}body{min-width:320px;background:var(--gallery-canvas);font-family:var(--font-sans);text-rendering:optimizeLegibility}body:not(.gallery-manage-active) :is(h1,h2,h3){font-family:var(--font-sans)}button:not(:disabled),a{touch-action:manipulation}button:not(:disabled){cursor:pointer}.font-numeric{font-family:var(--font-mono);font-variant-numeric:tabular-nums}.font-editorial{font-family:Georgia,serif}.gallery-public-active :focus-visible:not([data-slot]){outline:2px solid var(--gallery-accent);outline-offset:3px}.gallery-section-heading{display:flex;align-items:center;justify-content:space-between;margin:1rem 0}.gallery-section-heading h2{font-size:.85rem;font-weight:600}.gallery-detail-page{min-width:0}
+html{scroll-behavior:smooth}body{min-width:320px;background:var(--gallery-canvas);font-family:var(--font-sans);text-rendering:optimizeLegibility}body:not(.gallery-manage-active) :is(h1,h2,h3){font-family:var(--font-sans)}button:not(:disabled),a{touch-action:manipulation}button:not(:disabled){cursor:pointer}.font-numeric{font-family:var(--font-mono);font-variant-numeric:tabular-nums}.gallery-public-active :focus-visible:not([data-slot],.gallery-search-input){outline:2px solid var(--gallery-accent);outline-offset:3px}.gallery-section-heading{display:flex;align-items:center;justify-content:space-between;margin:1rem 0}.gallery-section-heading h2{font-size:.85rem;font-weight:600}.gallery-detail-page{min-width:0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.65rem;align-items:start}

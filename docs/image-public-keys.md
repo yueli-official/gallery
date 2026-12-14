@@ -10,7 +10,7 @@
 
 必须配套更新 API、Web 和发布脚本，且在旧 API 停止写入后执行：
 
-1. 按发布合同备份数据库，记录图片数、分类/标签/专题关联及投稿数。
+1. 按发布合同备份数据库，记录图片数、分类/标签关联及投稿数。
 2. 执行新增 SQL 迁移 `0024_image_public_keys`，增加列、格式检查和唯一约束。
 3. 在同一数据库运行 `gallery-imagekeys`，通过 `GALLERY_DATABASE_URL` 传入连接。源码入口是 `api/cmd/imagekeys`；运行镜像内路径是 `/usr/local/bin/gallery-imagekeys`。Compose 的 `gallery-bootstrap` 也会执行相同回填。
 4. 回填命令在一个事务中锁定图片表，为缺失项分配共享短键，最后设置 NOT NULL。失败整体回滚；再次执行保留全部已分配键。它不修改图片 UUID 或关联。API 启动会检查非空约束，未完成回填时拒绝启动。

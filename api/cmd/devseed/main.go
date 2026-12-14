@@ -12,6 +12,7 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/yueli-official/foundation/go/identifier"
 	"github.com/yueli-official/gallery/api/internal/bootstrap"
+	"github.com/yueli-official/gallery/api/internal/imagekeys"
 )
 
 //go:embed sql/content.sql
@@ -31,6 +32,11 @@ func main() {
 	ctx := context.Background()
 	if err := database.PingContext(ctx); err != nil {
 		fatal("connect database: %v", err)
+	}
+	// Local prepare runs the SQL migrations before devseed. Complete the
+	// public-key migration just as the Gallery bootstrap does before serving.
+	if _, err := imagekeys.Backfill(ctx, database); err != nil {
+		fatal("prepare image public keys: %v", err)
 	}
 	transaction, err := database.BeginTx(ctx, nil)
 	if err != nil {
@@ -88,7 +94,7 @@ func main() {
 	if err := transaction.Commit(); err != nil {
 		fatal("commit development seed: %v", err)
 	}
-	fmt.Println("Gallery 开发夹具已对账：站点分类、128 张图片、6 条评论、48 条投稿、20 个处理单和 4 个专题")
+	fmt.Println("Gallery 开发夹具已对账：站点分类、128 张图片、6 条评论、48 条投稿和 20 个处理单")
 }
 
 func fatal(format string, arguments ...any) {

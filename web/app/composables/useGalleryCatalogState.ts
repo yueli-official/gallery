@@ -10,7 +10,10 @@ export function useGalleryCatalogState() {
   const state = computed(() =>
     parseGalleryCatalogState(route.query as Record<string, unknown>),
   );
-  const request = computed(() => galleryCatalogRequest(state.value));
+  const request = computed<ReturnType<typeof galleryCatalogRequest>>((previous) => {
+    const next = galleryCatalogRequest(state.value);
+    return previous && JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
+  });
   const searchDraft = ref("");
   const selectedCategories = ref<string[]>([]);
   const selectedFacets = ref<string[]>([]);
@@ -28,7 +31,13 @@ export function useGalleryCatalogState() {
   );
 
   async function pushState(next: GalleryCatalogState): Promise<void> {
-    await router.push({ path: "/images", query: galleryCatalogQuery(next) });
+    const query = galleryCatalogQuery(next);
+    if (route.path === "/") {
+      const { seed, pick } = route.query;
+      await router.push({ path: "/", query: { ...query, seed, pick } });
+      return;
+    }
+    await router.push({ path: "/images", query });
   }
 
   function apply(extra: Partial<GalleryCatalogState> = {}) {

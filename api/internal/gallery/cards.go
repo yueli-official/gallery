@@ -81,14 +81,6 @@ func normalizeDetail(value *model.ImageDetail) {
 	}
 }
 
-func normalizeCollection(value *model.Collection) {
-	if value == nil {
-		return
-	}
-	value.ID = PublicID(value.ID)
-	value.CoverImageID = PublicID(value.CoverImageID)
-}
-
 func normalizeSubmission(value *model.Submission) {
 	if value == nil {
 		return

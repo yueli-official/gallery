@@ -162,8 +162,6 @@ type fakeStore struct {
 	relatedImages            []model.RelatedImage
 	relatedLimitSeen         int
 	collectionDetail         *model.CollectionDetail
-	collectionUpdateSeen     model.EditorialCollectionUpdateInput
-	collectionOrderSeen      []string
 	tombstone                bool
 	submission               *model.Submission
 	reviewSeen               string
@@ -322,26 +320,6 @@ func (f *fakeStore) RelatedImages(_ context.Context, _ string, limit int) ([]mod
 	return append([]model.RelatedImage(nil), f.relatedImages...), nil
 }
 func (f *fakeStore) HasTombstone(context.Context, string) (bool, error) { return f.tombstone, nil }
-func (f *fakeStore) PublicCollections(context.Context) ([]model.Collection, error) {
-	return nil, nil
-}
-func (f *fakeStore) EditorialCollections(context.Context) ([]model.Collection, error) {
-	return nil, nil
-}
-func (f *fakeStore) PublicCollection(context.Context, string, int, int) (*model.CollectionDetail, error) {
-	return nil, nil
-}
-func (f *fakeStore) CreateEditorialCollection(context.Context, string, model.EditorialCollectionInput) (*model.Collection, error) {
-	return &model.Collection{ID: "019817c8-0000-7000-8000-000000000030"}, nil
-}
-func (f *fakeStore) UpdateEditorialCollection(_ context.Context, _ string, input model.EditorialCollectionUpdateInput) (*model.Collection, error) {
-	f.collectionUpdateSeen = input
-	return &model.Collection{ID: "019817c8-0000-7000-8000-000000000030"}, nil
-}
-func (f *fakeStore) ReorderEditorialMembers(_ context.Context, _ string, _ int64, ids []string) (*model.Collection, error) {
-	f.collectionOrderSeen = append([]string(nil), ids...)
-	return &model.Collection{ID: "019817c8-0000-7000-8000-000000000030"}, nil
-}
 func (f *fakeStore) Ranking(context.Context, string, string, int) (*model.Ranking, error) {
 	return nil, nil
 }
@@ -358,9 +336,6 @@ func (f *fakeStore) WithdrawSubmission(context.Context, model.Subject, string) (
 	return f.submission, nil
 }
 func (f *fakeStore) FailSubmission(context.Context, string, string) error { return nil }
-func (f *fakeStore) CollectionDetail(context.Context, string, int, int) (*model.CollectionDetail, error) {
-	return f.collectionDetail, nil
-}
 func (f *fakeStore) FavoritesDetail(context.Context, string, int, int, string) (*model.CollectionDetail, error) {
 	return f.collectionDetail, nil
 }
@@ -531,9 +506,8 @@ func TestUpdateSiteSettingsPersistsOperatorManagedHomepage(t *testing.T) {
 		RandomCandidateSize: 240,
 		HomeSections: []model.HomeSectionSettings{
 			{Key: "random", Enabled: true, Position: 0, Title: "随机看看", ActionLabel: "换一批", ItemLimit: 24},
-			{Key: "collections", Enabled: true, Position: 1, Title: "专题", ActionLabel: "查看专题", ItemLimit: 4},
-			{Key: "latest", Enabled: true, Position: 2, Title: "最新", ActionLabel: "查看图片", ItemLimit: 8},
-			{Key: "trending", Enabled: true, Position: 3, Title: "趋势", ActionLabel: "查看排行", ItemLimit: 8},
+			{Key: "latest", Enabled: true, Position: 1, Title: "最新", ActionLabel: "查看图片", ItemLimit: 8},
+			{Key: "trending", Enabled: true, Position: 2, Title: "趋势", ActionLabel: "查看排行", ItemLimit: 8},
 		},
 	}
 	settings, err := New(store).UpdateSiteSettings(context.Background(), input)
@@ -554,7 +528,8 @@ func TestUpdateSiteSettingsRequiresCompleteUniqueSectionOrder(t *testing.T) {
 		RandomCandidateSize: 240,
 		HomeSections: []model.HomeSectionSettings{
 			{Key: "random", Position: 0, Title: "Random", ItemLimit: 24},
-			{Key: "collections", Position: 0, Title: "Collections", ItemLimit: 4},
+			{Key: "latest", Position: 0, Title: "Latest", ItemLimit: 8},
+			{Key: "trending", Position: 2, Title: "Trending", ItemLimit: 8},
 		},
 	}
 	_, err := New(&fakeStore{}).UpdateSiteSettings(context.Background(), input)
@@ -666,26 +641,6 @@ func TestRelatedImagesBoundsLimitAndNormalizesCards(t *testing.T) {
 	}
 	if values[0].Reasons == nil {
 		t.Fatal("related image reasons must serialize as an empty array")
-	}
-}
-
-func TestAdminCollectionNormalizesPaginationAndPublicIDs(t *testing.T) {
-	store := &fakeStore{collectionDetail: &model.CollectionDetail{
-		Collection: model.Collection{
-			ID: testCategoryID, Kind: "gallery.editorial", OwnerID: "gallery",
-			CoverImageID: testFacetID, ItemCount: 25,
-		},
-		Images: []model.ImageCard{{ID: testValueID}},
-	}}
-	value, err := New(store).AdminCollection(context.Background(), PublicID(testCategoryID), 1, 12)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if value.ID != PublicID(testCategoryID) || value.CoverImageID != PublicID(testFacetID) || value.Images[0].ID != PublicID(testValueID) {
-		t.Fatalf("collection ids were not normalized: %#v", value)
-	}
-	if value.Page != 1 || value.PageSize != 12 || value.TotalPages != 3 {
-		t.Fatalf("unexpected collection pagination: %#v", value)
 	}
 }
 
@@ -907,33 +862,6 @@ func TestFavoritesPaginatesSortsAndNormalizesPublicIDs(t *testing.T) {
 		t.Fatalf("favorites page = %#v", value)
 	}
 	_, err = New(store).Favorites(context.Background(), "user-1", 1, 24, "random")
-	assertCode(t, err, "common.validation_failed")
-}
-
-func TestEditorialCollectionUpdateAndOrderNormalizeInputs(t *testing.T) {
-	store := &fakeStore{}
-	service := New(store)
-	_, err := service.UpdateEditorialCollection(context.Background(), PublicID(testCategoryID), model.EditorialCollectionUpdateInput{
-		Version: 4, Name: "  夜色  ", Slug: " Night-Colors ", Visibility: "public", CoverImageID: PublicID(testFacetID),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if store.collectionUpdateSeen.Name != "夜色" || store.collectionUpdateSeen.Slug != "night-colors" || store.collectionUpdateSeen.CoverImageID != testFacetID {
-		t.Fatalf("collection update was not normalized: %#v", store.collectionUpdateSeen)
-	}
-	_, err = service.ReorderEditorialMembers(context.Background(), PublicID(testCategoryID), model.EditorialCollectionOrderInput{
-		Version: 5, ImageIDs: []string{PublicID(testFacetID), PublicID(testValueID)},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(store.collectionOrderSeen, []string{testFacetID, testValueID}) {
-		t.Fatalf("collection order ids were not normalized: %#v", store.collectionOrderSeen)
-	}
-	_, err = service.ReorderEditorialMembers(context.Background(), PublicID(testCategoryID), model.EditorialCollectionOrderInput{
-		Version: 5, ImageIDs: []string{PublicID(testFacetID), PublicID(testFacetID)},
-	})
 	assertCode(t, err, "common.validation_failed")
 }
 

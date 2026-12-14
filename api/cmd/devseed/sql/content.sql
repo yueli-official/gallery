@@ -69,15 +69,20 @@ ON CONFLICT (id) DO UPDATE SET
     public_rendition_ready = EXCLUDED.public_rendition_ready, published_at = EXCLUDED.published_at,
     hidden_at = EXCLUDED.hidden_at, deleted_at = EXCLUDED.deleted_at, updated_at = EXCLUDED.updated_at;
 
-INSERT INTO gallery_image_category_assignments (image_id, category_id)
-SELECT
-    ('019b1000-0000-7000-9000-' || lpad(i::text, 12, '0'))::uuid,
-    (SELECT id FROM gallery_categories WHERE slug=(ARRAY['game','anime','original'])[((i - 1) % 3) + 1])
-FROM generate_series(1, 128) AS i ON CONFLICT DO NOTHING;
-
+-- A fixture can have other assigned categories from a previous run.
+-- Only the one selected by this seed is its primary category.
+WITH seed_categories AS (
+    SELECT
+        ('019b1000-0000-7000-9000-' || lpad(i::text, 12, '0'))::uuid AS image_id,
+        (SELECT id FROM gallery_categories WHERE slug=(ARRAY['game','anime','original'])[((i - 1) % 3) + 1]) AS category_id
+    FROM generate_series(1, 128) AS i
+), assignments AS (
+    INSERT INTO gallery_image_category_assignments (image_id, category_id)
+    SELECT image_id, category_id FROM seed_categories
+    ON CONFLICT DO NOTHING
+)
 INSERT INTO gallery_image_primary_categories (image_id, category_id)
-SELECT image_id, category_id FROM gallery_image_category_assignments
-WHERE image_id::text LIKE '019b1000-0000-7000-9000-%'
+SELECT image_id, category_id FROM seed_categories
 ON CONFLICT (image_id) DO UPDATE SET category_id = EXCLUDED.category_id;
 
 INSERT INTO gallery_image_tag_assignments (image_id, tag_id)
@@ -173,31 +178,6 @@ SELECT
 FROM generate_series(1, 20) AS i
 ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, reason = EXCLUDED.reason, updated_at = EXCLUDED.updated_at;
 
-INSERT INTO gallery_collections (id, kind, resource_kind, owner_kind, owner_id, visibility, name, description, created_at, updated_at)
-VALUES
-('019b6000-0000-7000-9000-000000000001', 'gallery.editorial', 'gallery.image', 'site', 'gallery', 'public', '安静的蓝色时刻', '从海岸到夜色的蓝调图片精选。', '2026-07-05T08:00:00Z', '2026-07-12T08:00:00Z'),
-('019b6000-0000-7000-9000-000000000002', 'gallery.editorial', 'gallery.image', 'site', 'gallery', 'public', '城市与几何', '建筑、街道与清晰构图。', '2026-07-05T08:00:00Z', '2026-07-11T08:00:00Z'),
-('019b6000-0000-7000-9000-000000000003', 'gallery.editorial', 'gallery.image', 'site', 'gallery', 'public', '向自然出发', '山野、树影与远方公路。', '2026-07-05T08:00:00Z', '2026-07-10T08:00:00Z'),
-('019b6000-0000-7000-9000-000000000004', 'gallery.editorial', 'gallery.image', 'site', 'gallery', 'private', '下期专题草稿', '尚未公开的运营编排。', '2026-07-05T08:00:00Z', '2026-07-09T08:00:00Z')
-ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, visibility = EXCLUDED.visibility, updated_at = EXCLUDED.updated_at;
-
-INSERT INTO gallery_collection_editorial (collection_id, slug, cover_image_id, seo_title, seo_description)
-VALUES
-('019b6000-0000-7000-9000-000000000001', 'blue-hour', '019b1000-0000-7000-9000-000000000001', '安静的蓝色时刻', '海岸、城市与夜色图片精选'),
-('019b6000-0000-7000-9000-000000000002', 'city-geometry', '019b1000-0000-7000-9000-000000000003', '城市与几何', '建筑与街道摄影精选'),
-('019b6000-0000-7000-9000-000000000003', 'into-nature', '019b1000-0000-7000-9000-000000000005', '向自然出发', '山野与自然图片精选'),
-('019b6000-0000-7000-9000-000000000004', 'next-feature-draft', NULL, '', '')
-ON CONFLICT (collection_id) DO UPDATE SET slug = EXCLUDED.slug, cover_image_id = EXCLUDED.cover_image_id, seo_title = EXCLUDED.seo_title, seo_description = EXCLUDED.seo_description;
-
-INSERT INTO gallery_collection_members (collection_id, image_id, manual_position)
-SELECT
-    ('019b6000-0000-7000-9000-00000000000' || collection_no)::uuid,
-    ('019b1000-0000-7000-9000-' || lpad((((collection_no - 1) * 20) + position)::text, 12, '0'))::uuid,
-    position - 1
-FROM generate_series(1, 4) AS collection_no
-CROSS JOIN generate_series(1, 20) AS position
-ON CONFLICT (collection_id, image_id) DO UPDATE SET manual_position = EXCLUDED.manual_position;
-
 INSERT INTO gallery_image_metrics_daily (image_id, metric_date, exposures, qualified_views, unique_visitors, favorites, shares, reports)
 SELECT
     ('019b1000-0000-7000-9000-' || lpad(i::text, 12, '0'))::uuid,
@@ -243,7 +223,7 @@ ON CONFLICT (category_id) DO UPDATE SET
     accent = EXCLUDED.accent, updated_at = NOW();
 
 -- Local composition: if real uploaded assets exist, keep the public gallery on
--- those images and rebuild the three editorial collections from real works.
+-- those images.
 DO $$
 DECLARE
     has_real BOOLEAN;
@@ -260,66 +240,6 @@ BEGIN
     UPDATE gallery_images
        SET publication_state = 'hidden', hidden_at = NOW(), updated_at = NOW()
      WHERE asset_id::text LIKE '019b%' AND publication_state = 'published';
-
-    UPDATE gallery_collections
-       SET name = '阿拜多斯 / 沙漠前线',
-           description = '阿拜多斯对策委员会的日常与战斗。',
-           updated_at = NOW()
-     WHERE id = '019b6000-0000-7000-9000-000000000001';
-    UPDATE gallery_collection_editorial
-       SET slug = 'abydos-frontline',
-           cover_image_id = (SELECT id FROM gallery_images WHERE title LIKE '%砂狼白子%' AND publication_state='published' LIMIT 1),
-           seo_title = '阿拜多斯 / 沙漠前线',
-           seo_description = '阿拜多斯对策委员会的日常与战斗。'
-     WHERE collection_id = '019b6000-0000-7000-9000-000000000001';
-    DELETE FROM gallery_collection_members WHERE collection_id = '019b6000-0000-7000-9000-000000000001';
-    INSERT INTO gallery_collection_members (collection_id, image_id, manual_position, added_at)
-    SELECT '019b6000-0000-7000-9000-000000000001', i.id, v.pos, NOW()
-    FROM (VALUES ('砂狼白子', 0), ('小鸟游星野', 1), ('Ayane · Blue Archive', 2), ('Serika · Blue Archive', 3), ('Nonomi · Blue Archive', 4)) AS v(title, pos)
-    JOIN gallery_images i ON i.title = v.title AND i.publication_state = 'published';
-
-    UPDATE gallery_collections
-       SET name = '格黑娜 / 风纪委员会',
-           description = '格黑娜风纪委员会的秩序与火力。',
-           updated_at = NOW()
-     WHERE id = '019b6000-0000-7000-9000-000000000002';
-    UPDATE gallery_collection_editorial
-       SET slug = 'gehenna-prefect',
-           cover_image_id = (SELECT id FROM gallery_images WHERE title LIKE '%天雨亚子%' AND publication_state='published' LIMIT 1),
-           seo_title = '格黑娜 / 风纪委员会',
-           seo_description = '格黑娜风纪委员会的秩序与火力。'
-     WHERE collection_id = '019b6000-0000-7000-9000-000000000002';
-    DELETE FROM gallery_collection_members WHERE collection_id = '019b6000-0000-7000-9000-000000000002';
-    INSERT INTO gallery_collection_members (collection_id, image_id, manual_position, added_at)
-    SELECT '019b6000-0000-7000-9000-000000000002', i.id, v.pos, NOW()
-    FROM (VALUES
-        ('天雨亚子', 0), ('陆八魔阿露', 1), ('Hina · Blue Archive', 2), ('Iori · Blue Archive', 3),
-        ('Chinatsu · Blue Archive', 4), ('Kayoko · Blue Archive', 5), ('Haruna · Blue Archive', 6),
-        ('Fuuka · Blue Archive', 7), ('Juri · Blue Archive', 8), ('Izumi · Blue Archive', 9), ('Cherino · Blue Archive', 10)
-    ) AS v(title, pos)
-    JOIN gallery_images i ON i.title = v.title AND i.publication_state = 'published';
-
-    UPDATE gallery_collections
-       SET name = '千年 / 游戏开发部',
-           description = '千年游戏开发部的角色、装备与日常。',
-           updated_at = NOW()
-     WHERE id = '019b6000-0000-7000-9000-000000000003';
-    UPDATE gallery_collection_editorial
-       SET slug = 'millennium-game-dev',
-           cover_image_id = (SELECT id FROM gallery_images WHERE title = 'Alice · Blue Archive' AND publication_state='published' LIMIT 1),
-           seo_title = '千年 / 游戏开发部',
-           seo_description = '千年游戏开发部的角色、装备与日常。'
-     WHERE collection_id = '019b6000-0000-7000-9000-000000000003';
-    DELETE FROM gallery_collection_members WHERE collection_id = '019b6000-0000-7000-9000-000000000003';
-    INSERT INTO gallery_collection_members (collection_id, image_id, manual_position, added_at)
-    SELECT '019b6000-0000-7000-9000-000000000003', i.id, v.pos, NOW()
-    FROM (VALUES
-        ('Alice · Blue Archive', 0), ('早濑优香', 1), ('Noa · Blue Archive', 2), ('Momoi · Blue Archive', 3),
-        ('Midori · Blue Archive', 4), ('Neru · Blue Archive', 5), ('Toki · Blue Archive', 6),
-        ('Rio · Blue Archive', 7), ('Maki · Blue Archive', 8), ('Chihiro · Blue Archive', 9),
-        ('Kotama · Blue Archive', 10), ('一之濑明日奈', 11), ('角楯卡琳', 12)
-    ) AS v(title, pos)
-    JOIN gallery_images i ON i.title = v.title AND i.publication_state = 'published';
 
     DELETE FROM gallery_ranking_entries;
     DELETE FROM gallery_ranking_snapshots;

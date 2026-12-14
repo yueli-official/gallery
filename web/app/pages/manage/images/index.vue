@@ -15,7 +15,6 @@ import { ManageTaxonomyChips } from "~/utils/manageComponents";
 import type {
   GalleryAdminImage,
   GalleryAdminImagePage,
-  GalleryCollection,
   GallerySubmissionOptions,
 } from "~/types/gallery";
 
@@ -38,9 +37,8 @@ const toast = createGalleryNotifier(useToast());
 const canImageUpdate = computed(() => can("gallery.image.update"));
 const canImagePublish = computed(() => can("gallery.submission.review"));
 const canImageHide = computed(() => can("gallery.image.hide"));
-const canCollectionManage = computed(() => can("gallery.collection.manage"));
 const canBulkManage = computed(
-  () => canImageUpdate.value || canImageHide.value || canCollectionManage.value,
+  () => canImageUpdate.value || canImageHide.value,
 );
 
 type ImageStatus = "" | "published" | "draft" | "hidden" | "deleted";
@@ -264,22 +262,6 @@ const facetOptions = computed(() => [
     })),
   ),
 ]);
-const { data: collectionData, refresh: refreshCollections } =
-  await useAsyncData(
-    "gallery-manage-image-collection-options",
-    () =>
-      canCollectionManage.value
-        ? call<{ items: GalleryCollection[] }>("/admin/collections")
-        : Promise.resolve({ items: [] }),
-    { server: false, default: () => ({ items: [] }) },
-  );
-useGalleryMediaRefresh(collectionData, refreshCollections);
-const collectionOptions = computed(() =>
-  collectionData.value.items.map((item) => ({
-    label: `${item.name} · ${item.itemCount} 张`,
-    value: item.id,
-  })),
-);
 const listMetrics = computed(() => createAdminFilterMetrics(
   [
     { key: "", label: "全部图片", icon: "i-tabler-photo", count: counts.value.all },
@@ -411,23 +393,11 @@ async function openEdit(image: GalleryAdminImage) {
   if (canImageUpdate.value) await navigateTo(`/manage/images/${encodeURIComponent(image.id)}`);
 }
 
-const singleCollectionImage = shallowRef<GalleryAdminImage>();
-const batchImageIds = computed(() => singleCollectionImage.value ? [singleCollectionImage.value.id] : selectedIds.value);
 const batchError = ref("");
-async function openAddToCollection(image: GalleryAdminImage) {
-  if (!canCollectionManage.value || image.publicationState !== "published") return;
-  singleCollectionImage.value = image;
-  batchAction.value = "add_to_collection";
-  batchCollectionId.value = "";
-  batchError.value = "";
-  batchOpen.value = true;
-  await refreshCollections();
-}
 const batchAction = ref<string>();
 const batchOpen = ref(false);
 const batchPending = ref(false);
 const batchCategory = ref(ALL);
-const batchCollectionId = ref("");
 const batchReason = ref("");
 const batchResult = ref<BulkResult>();
 const batchOptions = computed(() => [
@@ -436,12 +406,8 @@ const batchOptions = computed(() => [
     ? [{ label: "设置主分类", value: "set_primary_category" }]
     : []),
   ...(canImageHide.value ? [{ label: "下架", value: "hide" }] : []),
-  ...(canCollectionManage.value
-    ? [{ label: "加入专题", value: "add_to_collection" }]
-    : []),
 ]);
 function prepareBatch() {
-  singleCollectionImage.value = undefined;
   batchError.value = "";
   if (
     batchAction.value &&
@@ -458,37 +424,12 @@ async function runBatch() {
   if (
     !batchAction.value ||
     !batchOptions.value.some((item) => item.value === batchAction.value) ||
-    !batchImageIds.value.length || batchPending.value
+    !selectedIds.value.length || batchPending.value
   )
     return;
   batchPending.value = true;
   batchError.value = "";
   try {
-    if (batchAction.value === "add_to_collection") {
-      const target = collectionData.value.items.find(
-        (item) => item.id === batchCollectionId.value,
-      );
-      if (!target) return;
-      const selectedCount = batchImageIds.value.length;
-      await call<{ collection: GalleryCollection }>(
-        `/admin/collections/${encodeURIComponent(target.id)}/members`,
-        {
-          method: "POST",
-          body: {
-            version: target.version,
-            add: batchImageIds.value,
-            remove: [],
-          },
-        },
-      );
-      if (!singleCollectionImage.value) clearSelection();
-      batchResult.value = { changed: selectedCount, failed: 0 };
-      batchOpen.value = false;
-      batchAction.value = undefined;
-      batchCollectionId.value = "";
-      await refreshCollections();
-      return;
-    }
     const response = await call<{
       results: Array<{ imageId: string; success: boolean; failure?: import("~/utils/galleryFailure").GalleryOperationFailure }>;
     }>("/admin/images/bulk", {
@@ -511,14 +452,13 @@ async function runBatch() {
     batchOpen.value = false;
     batchAction.value = undefined;
     batchCategory.value = ALL;
-    batchCollectionId.value = "";
     batchReason.value = "";
     await refresh();
   } catch (reason: any) {
     batchError.value = galleryFailureMessage(reason, "操作没有完成，请重试。");
     batchResult.value = {
       changed: 0,
-      failed: batchImageIds.value.length,
+      failed: selectedIds.value.length,
       interrupted: true,
       message: galleryFailureMessage(reason, "批量请求中断，当前选择已保留。"),
     };
@@ -785,11 +725,6 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
                 @click="openEdit(image)"
               />
             </UTooltip>
-            <UTooltip v-if="canCollectionManage" :text="image.publicationState === 'published' ? '添加到专题' : '公开图片后可添加到专题'">
-              <UButton color="neutral" variant="ghost" size="xs" icon="i-tabler-folder-plus" square
-                :aria-label="`添加到专题：${image.title}`" :disabled="image.publicationState !== 'published'"
-                @click="openAddToCollection(image)" />
-            </UTooltip>
           </div>
         </div>
 
@@ -888,11 +823,6 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
                     @click="openEdit(image)"
                   />
                 </UTooltip>
-            <UTooltip v-if="canCollectionManage" :text="image.publicationState === 'published' ? '添加到专题' : '公开图片后可添加到专题'">
-              <UButton color="neutral" variant="ghost" size="xs" icon="i-tabler-folder-plus" square
-                :aria-label="`添加到专题：${image.title}`" :disabled="image.publicationState !== 'published'"
-                @click="openAddToCollection(image)" />
-            </UTooltip>
               </div>
             </div>
           </div>
@@ -939,11 +869,9 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
       :title="
         batchAction === 'publish' ? '批量上架' : batchAction === 'hide'
           ? '批量下架'
-          : batchAction === 'add_to_collection'
-            ? (singleCollectionImage ? '添加到专题' : '批量加入专题')
-            : '批量设置主分类'
+          : '批量设置主分类'
       "
-      :description="singleCollectionImage ? `为「${singleCollectionImage.title}」选择目标专题。` : `将处理选中的 ${selectionCount} 张图片；失败项目会保留选择。`"
+      :description="`将处理选中的 ${selectionCount} 张图片，失败项目会保留选择。`"
       :dismissible="!batchPending"
     >
       <template #body
@@ -960,24 +888,6 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
               class="w-full"
               :search-input="{ placeholder: '搜索分类…' }"
           /></UFormField>
-          <UFormField
-            v-else-if="batchAction === 'add_to_collection'"
-            label="目标专题"
-            required
-          >
-            <USelectMenu
-              v-model="batchCollectionId"
-              aria-label="目标专题"
-              :items="collectionOptions"
-              value-key="value"
-              class="w-full"
-              placeholder="选择专题"
-              :search-input="{ placeholder: '搜索专题…' }"
-            />
-            <p v-if="!collectionOptions.length" class="mt-2 text-xs text-muted">
-              暂无可用专题，请先创建专题。
-            </p>
-          </UFormField>
           <p v-else-if="batchAction === 'publish'" class="text-sm text-muted">将符合公开条件的图片上架；未完成处理或未通过审核的图片不会上架，失败项会保留勾选。</p>
           <UFormField v-else label="下架原因" required
             ><UTextarea
@@ -995,14 +905,12 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
             /><UButton
               type="submit"
               :color="batchAction === 'hide' ? 'error' : 'primary'"
-              :label="batchAction === 'publish' ? '确认上架' : batchAction === 'add_to_collection' ? '添加到专题' : '确认应用'"
+              :label="batchAction === 'publish' ? '确认上架' : '确认应用'"
               :loading="batchPending"
               :disabled="
                 batchAction === 'publish' ? false : batchAction === 'hide'
                   ? !batchReason.trim()
-                  : batchAction === 'add_to_collection'
-                    ? !batchCollectionId
-                    : batchCategory === ALL
+                  : batchCategory === ALL
               "
             />
           </div></form

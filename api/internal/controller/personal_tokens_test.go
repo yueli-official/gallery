@@ -123,7 +123,7 @@ func TestPersonalDirectoryRequiresTrustedIdentityAndCurrentRights(t *testing.T) 
 	adminKeys := permissionKeys(admin.Items)
 	for _, key := range []string{
 		string(galleryauthz.CapabilityImageRead), string(galleryauthz.CapabilitySubmissionReview),
-		string(galleryauthz.CapabilityCollectionManage), string(galleryauthz.CapabilityClassificationGovern),
+		string(galleryauthz.CapabilityClassificationGovern),
 		string(galleryauthz.CapabilityCaseResolve), string(galleryauthz.CapabilityDiscoveryManage),
 	} {
 		if !slices.Contains(adminKeys, key) {
@@ -175,7 +175,6 @@ func TestPersonalRoutesAreExplicitAndCapabilityBound(t *testing.T) {
 		{"POST", "/api/v1/gallery/images/image/comments", string(galleryauthz.CapabilityCommentCreate)},
 		{"GET", "/api/v1/gallery/admin/images", string(galleryauthz.CapabilityImageRead)},
 		{"POST", "/api/v1/gallery/admin/submissions/submission/review", string(galleryauthz.CapabilitySubmissionReview)},
-		{"POST", "/api/v1/gallery/admin/collections/collection/members", string(galleryauthz.CapabilityCollectionManage)},
 		{"PATCH", "/api/v1/gallery/admin/site-settings", string(galleryauthz.CapabilityDiscoveryManage)},
 		{"POST", "/api/v1/gallery/admin/classification/governance/preview", string(galleryauthz.CapabilityClassificationGovern)},
 		{"POST", "/api/v1/gallery/admin/cases/case/resolve", string(galleryauthz.CapabilityCaseResolve)},
@@ -190,7 +189,6 @@ func TestPersonalRoutesAreExplicitAndCapabilityBound(t *testing.T) {
 		string(galleryauthz.CapabilityFavoriteManage), string(galleryauthz.CapabilityCommentCreate),
 		string(galleryauthz.CapabilityImageRead), string(galleryauthz.CapabilityImageUpdate),
 		string(galleryauthz.CapabilityImageHide), string(galleryauthz.CapabilitySubmissionReview),
-		string(galleryauthz.CapabilityCollectionManage),
 	)
 	for _, path := range []string{
 		"/api/v1/gallery/guest-claims", "/api/v1/gallery/me", "/api/v1/internal/personal-token/permissions",

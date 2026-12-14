@@ -90,18 +90,6 @@
       "label": "审核投稿"
     },
     {
-      "capability": "gallery.collection.read",
-      "description": "读取私有和公开专题；仍需当前账号拥有对应权限。",
-      "key": "gallery.collection.read",
-      "label": "查看专题集合"
-    },
-    {
-      "capability": "gallery.collection.manage",
-      "description": "创建、编辑和编排专题；仍需当前账号拥有对应权限。",
-      "key": "gallery.collection.manage",
-      "label": "管理专题集合"
-    },
-    {
       "capability": "gallery.classification.read",
       "description": "读取完整分类与标签目录；仍需当前账号拥有对应权限。",
       "key": "gallery.classification.read",
@@ -229,22 +217,6 @@
       "authentication": "public-or-pat",
       "method": "GET",
       "path": "/api/v1/gallery/images/{imageId}/comments",
-      "scopeAnyOf": [
-        []
-      ]
-    },
-    {
-      "authentication": "public-or-pat",
-      "method": "GET",
-      "path": "/api/v1/gallery/collections",
-      "scopeAnyOf": [
-        []
-      ]
-    },
-    {
-      "authentication": "public-or-pat",
-      "method": "GET",
-      "path": "/api/v1/gallery/collections/{slug}",
       "scopeAnyOf": [
         []
       ]
@@ -580,66 +552,6 @@
       "scopeAnyOf": [
         [
           "gallery.case.resolve"
-        ]
-      ]
-    },
-    {
-      "authentication": "pat",
-      "method": "GET",
-      "path": "/api/v1/gallery/admin/collections",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.read"
-        ]
-      ]
-    },
-    {
-      "authentication": "pat",
-      "method": "GET",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.read"
-        ]
-      ]
-    },
-    {
-      "authentication": "pat",
-      "method": "POST",
-      "path": "/api/v1/gallery/admin/collections",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ]
-    },
-    {
-      "authentication": "pat",
-      "method": "PATCH",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ]
-    },
-    {
-      "authentication": "pat",
-      "method": "POST",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}/members",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ]
-    },
-    {
-      "authentication": "pat",
-      "method": "PUT",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}/order",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
         ]
       ]
     },

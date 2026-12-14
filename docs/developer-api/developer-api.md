@@ -18,8 +18,6 @@
 | gallery.classification.govern | 治理分类体系 | gallery.classification.govern | 创建、修改和执行分类治理计划；仍需当前 Gallery 管理员权限。 |
 | gallery.classification.proposal_review | 审核标签提案 | gallery.classification.proposal_review | 处理投稿产生的标签提案；仍需当前账号拥有对应权限。 |
 | gallery.classification.read | 查看分类体系 | gallery.classification.read | 读取完整分类与标签目录；仍需当前账号拥有对应权限。 |
-| gallery.collection.manage | 管理专题集合 | gallery.collection.manage | 创建、编辑和编排专题；仍需当前账号拥有对应权限。 |
-| gallery.collection.read | 查看专题集合 | gallery.collection.read | 读取私有和公开专题；仍需当前账号拥有对应权限。 |
 | gallery.comment.create | 发表评论 | gallery.comment.create | 以当前账号在公开图片下发表评论或回复。 |
 | gallery.comment.delete | 删除评论 | gallery.comment.delete | 删除评论及其回复；仍需当前账号拥有对应权限。 |
 | gallery.comment.moderate | 审核评论 | gallery.comment.moderate | 修改评论审核状态；仍需当前账号拥有对应权限。 |
@@ -59,12 +57,6 @@
 | `GET /api/v1/gallery/admin/classification/tag-proposals` | List tag proposals awaiting or completing governance | `gallery.classification.read` |
 | `POST /api/v1/gallery/admin/classification/tag-proposals/{proposalId}/review` | Resolve, create, alias or reject a tag proposal | `gallery.classification.proposal_review` |
 | `GET /api/v1/gallery/admin/classification/tags` | List classification tags with a stable keyset cursor | `gallery.classification.read` |
-| `GET /api/v1/gallery/admin/collections` | List private and public editorial collections | `gallery.collection.read` |
-| `POST /api/v1/gallery/admin/collections` | Create an editorial image collection | `gallery.collection.manage` |
-| `GET /api/v1/gallery/admin/collections/{collectionId}` | Get one editorial collection with ordered members | `gallery.collection.read` |
-| `PATCH /api/v1/gallery/admin/collections/{collectionId}` | Update editorial metadata, SEO, cover and visibility | `gallery.collection.manage` |
-| `POST /api/v1/gallery/admin/collections/{collectionId}/members` | Atomically add and remove editorial collection images | `gallery.collection.manage` |
-| `PUT /api/v1/gallery/admin/collections/{collectionId}/order` | Replace the manual order for all editorial collection members | `gallery.collection.manage` |
 | `GET /api/v1/gallery/admin/comments` | List image comments for moderation | `gallery.comment.read` |
 | `DELETE /api/v1/gallery/admin/comments/{commentId}` | Delete an image comment and its replies | `gallery.comment.delete` |
 | `PATCH /api/v1/gallery/admin/comments/{commentId}` | Moderate an image comment | `gallery.comment.moderate` |
@@ -82,8 +74,6 @@
 | `POST /api/v1/gallery/admin/submissions/bulk-review` | Approve or reject multiple ready submissions with per-item outcomes | `gallery.submission.review` |
 | `GET /api/v1/gallery/admin/submissions/{submissionId}/preview` | Get a short-lived signed submission thumbnail URL | `gallery.submission.read` |
 | `POST /api/v1/gallery/admin/submissions/{submissionId}/review` | Approve or reject a ready submission | `gallery.submission.review` |
-| `GET /api/v1/gallery/collections` | List public editorial collections | 无额外 scope |
-| `GET /api/v1/gallery/collections/{slug}` | Get a public editorial collection | 无额外 scope |
 | `GET /api/v1/gallery/discovery` | Get a stable seeded random image batch | 无额外 scope |
 | `GET /api/v1/gallery/images` | List eligible public images with page-based filtering | 无额外 scope |
 | `GET /api/v1/gallery/images/by-key/{key}` | Get an image by its eight-character public URL key | 无额外 scope |

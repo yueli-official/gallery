@@ -346,26 +346,6 @@
       "gallery.gone",
       "common.unauthorized"
     ],
-    "GET /api/v1/gallery/collections": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "common.unauthorized"
-    ],
-    "GET /api/v1/gallery/collections/{slug}": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "gallery.not_found",
-      "gallery.gone",
-      "common.unauthorized"
-    ],
     "GET /api/v1/gallery/rankings": [
       "common.internal",
       "common.rate_limited",
@@ -769,80 +749,6 @@
       "common.unauthorized"
     ],
     "POST /api/v1/gallery/admin/cases/{caseId}/resolve": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "gallery.not_found",
-      "gallery.gone",
-      "gallery.conflict",
-      "gallery.invalid_state",
-      "gallery.upstream_failed",
-      "common.unauthorized"
-    ],
-    "POST /api/v1/gallery/admin/collections": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "gallery.conflict",
-      "gallery.invalid_state",
-      "gallery.upstream_failed",
-      "common.unauthorized"
-    ],
-    "GET /api/v1/gallery/admin/collections": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "common.unauthorized"
-    ],
-    "GET /api/v1/gallery/admin/collections/{collectionId}": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "gallery.not_found",
-      "gallery.gone",
-      "common.unauthorized"
-    ],
-    "PATCH /api/v1/gallery/admin/collections/{collectionId}": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "gallery.not_found",
-      "gallery.gone",
-      "gallery.conflict",
-      "gallery.invalid_state",
-      "gallery.upstream_failed",
-      "common.unauthorized"
-    ],
-    "POST /api/v1/gallery/admin/collections/{collectionId}/members": [
-      "common.internal",
-      "common.rate_limited",
-      "common.validation_failed",
-      "gallery.not_initialized",
-      "gallery.authorization_unavailable",
-      "gallery.forbidden",
-      "gallery.not_found",
-      "gallery.gone",
-      "gallery.conflict",
-      "gallery.invalid_state",
-      "gallery.upstream_failed",
-      "common.unauthorized"
-    ],
-    "PUT /api/v1/gallery/admin/collections/{collectionId}/order": [
       "common.internal",
       "common.rate_limited",
       "common.validation_failed",

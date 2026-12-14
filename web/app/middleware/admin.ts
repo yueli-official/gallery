@@ -27,10 +27,6 @@ const routeCapabilities: Array<{
     ],
   },
   {
-    matches: (path) => path.startsWith("/manage/collections"),
-    capabilities: ["gallery.collection.read", "gallery.collection.manage"],
-  },
-  {
     matches: (path) => path === "/manage/comments",
     capabilities: [
       "gallery.comment.read",
@@ -79,10 +75,6 @@ const managementLandingPages = [
   {
     path: "/manage/submissions",
     capabilities: ["gallery.submission.read", "gallery.submission.review"],
-  },
-  {
-    path: "/manage/collections",
-    capabilities: ["gallery.collection.read", "gallery.collection.manage"],
   },
   {
     path: "/manage/classification",

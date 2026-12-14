@@ -79,23 +79,6 @@ type ListRelatedImagesRes struct {
 	Items []model.RelatedImage `json:"items"`
 }
 
-type ListCollectionsReq struct {
-	g.Meta `path:"/api/v1/gallery/collections" method:"GET" tags:"Gallery collections" summary:"List public editorial collections"`
-}
-type ListCollectionsRes struct {
-	Collections []model.Collection `json:"items"`
-}
-
-type GetCollectionReq struct {
-	g.Meta `path:"/api/v1/gallery/collections/{slug}" method:"GET" tags:"Gallery collections" summary:"Get a public editorial collection"`
-	Slug   string `p:"slug" v:"required"`
-	Page   int    `p:"page" d:"1"`
-	Size   int    `p:"size" d:"24"`
-}
-type GetCollectionRes struct {
-	Collection model.CollectionDetail `json:"collection"`
-}
-
 type GetRankingsReq struct {
 	g.Meta `path:"/api/v1/gallery/rankings" method:"GET" tags:"Gallery rankings" summary:"Get a cached or aggregated public image ranking"`
 	Kind   string `p:"kind" d:"trending"`

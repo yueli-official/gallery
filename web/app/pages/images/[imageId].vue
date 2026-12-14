@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { createBrowserUUID } from "@yueli/nuxt-runtime/runtime";
+import type { ViewerNavigationSession } from "~/utils/viewerSequence";
 import type {
   GalleryDiscovery,
   GalleryImage,
@@ -27,11 +29,13 @@ const {
 } = await useAsyncData(
   "gallery-image-related",
   async () => {
-    if (!data.value?.image) return { items: [] as GalleryRelatedImage[] };
-    return await $fetch<{ items: GalleryRelatedImage[] }>(
-      `/api/gallery/images/${encodeURIComponent(data.value.image.id)}/related`,
-      { query: { size: 10 } },
+    const owner = data.value?.image.id;
+    if (!owner) return { owner, items: [] as GalleryRelatedImage[] };
+    const result = await $fetch<{ items: GalleryRelatedImage[] }>(
+      `/api/gallery/images/${encodeURIComponent(owner)}/related`,
+      { query: { size: 24 } },
     );
+    return { owner, items: result.items };
   },
   { watch: [() => data.value?.image.id], immediate: Boolean(data.value?.image) },
 );
@@ -42,8 +46,10 @@ if (import.meta.server && error.value) {
 }
 
 const image = computed(() => data.value?.image);
-const related = computed(() => relatedData.value?.items || []);
+const related = computed(() => relatedData.value?.owner === image.value?.id ? relatedData.value?.items || [] : []);
 const navigationSession = useGalleryViewerNavigation(data.value?.image.id || "");
+const history = shallowRef<{ session: ViewerNavigationSession; image: GalleryImageCard }[]>([]);
+const returnTitle = computed(() => history.value.at(-1)?.image.title);
 const sequence = computed({
   get: () => navigationSession.value.sequence,
   set: (value) => {
@@ -82,7 +88,7 @@ const next = computed(() =>
 );
 
 async function ensureContinuation(): Promise<void> {
-  if (!import.meta.client) return;
+  if (!import.meta.client || navigationSession.value.fixed) return;
   if (
     next.value ||
     continuationPending.value ||
@@ -98,6 +104,7 @@ async function ensureContinuation(): Promise<void> {
       const response = await $fetch<GalleryImagePage>("/api/gallery/images", {
         query: { ...catalog.request, page: requestedPage },
       });
+      if (navigationSession.value.catalog !== catalog) return;
       mergeCandidates(response.items);
       sequence.value = extendViewerSequence(
         sequence.value,
@@ -115,11 +122,12 @@ async function ensureContinuation(): Promise<void> {
       };
       return;
     }
-    const seed =
-      globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    const session = navigationSession.value;
+    const seed = createBrowserUUID();
     const discovery = await $fetch<GalleryDiscovery>("/api/gallery/discovery", {
       query: { seed },
     });
+    if (navigationSession.value !== session) return;
     mergeCandidates(discovery.images);
     sequence.value = extendViewerSequence(
       sequence.value,
@@ -147,6 +155,7 @@ async function ensurePreviousContinuation(): Promise<void> {
     const response = await $fetch<GalleryImagePage>("/api/gallery/images", {
       query: { ...catalog.request, page: requestedPage },
     });
+    if (navigationSession.value.catalog !== catalog) return;
     mergeCandidates(response.items);
     sequence.value = prependViewerSequence(
       sequence.value,
@@ -170,9 +179,11 @@ watch(
   [image, related],
   ([current, suggestions]) => {
     if (!current) return;
-    mergeCandidates([current, ...suggestions]);
+    if (current.publicId !== imageId.value) return;
+    const grouped = navigationSession.value.catalog || navigationSession.value.fixed;
+    mergeCandidates(grouped ? [current] : [current, ...suggestions]);
     sequence.value = moveViewerSequence(sequence.value, current.id);
-    if (!navigationSession.value.catalog) {
+    if (!grouped) {
       sequence.value = extendViewerSequence(
         sequence.value,
         suggestions.map((item) => item.id),
@@ -231,8 +242,21 @@ useHead(() =>
 );
 
 function closeViewer(): void {
-  navigationSession.value = createViewerNavigationSession(image.value?.id || "");
+  const entry = history.value.at(-1);
+  if (entry) {
+    history.value = history.value.slice(0, -1);
+    navigationSession.value = entry.session;
+    navigate(entry.image.id);
+    return;
+  }
   void router.replace(closeTarget.value);
+}
+
+function explore(session: ViewerNavigationSession, target: GalleryImageCard) {
+  if (!image.value || status.value === "pending") return;
+  history.value = [...history.value, { session: navigationSession.value, image: image.value }];
+  navigationSession.value = session;
+  navigate(target.id);
 }
 
 function navigate(targetId: string): void {
@@ -261,6 +285,8 @@ onBeforeRouteLeave((to) => {
     :previous="previous"
     :next="next"
     :related="related"
+    :return-title="returnTitle"
+    @explore="explore"
     :related-pending="relatedStatus === 'pending'"
     @close="closeViewer"
     @retry="retry"

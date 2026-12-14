@@ -61,7 +61,6 @@ const activeSection = computed<SettingsSection>({
 
 const sectionNames: Record<GalleryHomeSectionKey, string> = {
   random: "随机图片",
-  collections: "专题入口",
   latest: "最新图片",
   trending: "趋势排行",
 };
@@ -168,7 +167,6 @@ watch(
 
 function sectionLimit(section: GalleryHomeSection): { min: number; max: number } {
   if (section.key === "random") return { min: 12, max: 60 };
-  if (section.key === "collections") return { min: 1, max: 12 };
   return { min: 1, max: 24 };
 }
 
@@ -394,11 +392,7 @@ async function saveSettings(): Promise<void> {
                     />
                   </UFormField>
                   <UFormField
-                    :label="
-                      section.key === 'collections'
-                        ? '专题数量'
-                        : '图片数量'
-                    "
+                    label="图片数量"
                     :hint="`${sectionLimit(section).min}–${sectionLimit(section).max}`"
                   >
                     <UInput

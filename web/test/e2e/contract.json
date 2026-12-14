@@ -32,16 +32,16 @@
       {
         "key": "catalog-dimensions",
         "path": "/images",
-        "readySelector": "text=风格",
+        "readySelector": "text=图片方向",
         "viewports": ["desktop"],
-        "actions": [{ "role": "tab", "name": "维度筛选" }]
+        "actions": [{ "role": "button", "name": "筛选" }]
       },
       {
         "key": "catalog-tags",
         "path": "/images",
-        "readySelector": "text=热门标签",
+        "readySelector": "aside h3:text-is(\"标签\")",
         "viewports": ["desktop"],
-        "actions": [{ "role": "tab", "name": "标签筛选" }]
+        "actions": [{ "role": "button", "name": "筛选" }]
       },
       {
         "key": "mobile-filter",
@@ -53,12 +53,9 @@
       {
         "key": "mobile-filter-tags",
         "path": "/images",
-        "readySelector": "text=热门标签",
+        "readySelector": "[role=dialog] h3:text-is(\"标签\")",
         "viewports": ["mobile"],
-        "actions": [
-          { "role": "button", "name": "筛选" },
-          { "role": "tab", "name": "标签筛选" }
-        ]
+        "actions": [{ "role": "button", "name": "筛选" }]
       },
       {
         "key": "submission-options",
@@ -81,18 +78,6 @@
         "viewports": ["mobile", "desktop"]
       },
       {
-        "key": "collections",
-        "path": "/collections",
-        "readySelector": "text=安静的蓝色时刻",
-        "viewports": ["mobile", "desktop"]
-      },
-      {
-        "key": "collection-detail",
-        "path": "/collections/blue-hour",
-        "readySelector": "text=从海岸到夜色的蓝调图片精选",
-        "viewports": ["mobile", "desktop"]
-      },
-      {
         "key": "rankings",
         "path": "/rankings",
         "readySelector": "main h1",
@@ -103,63 +88,6 @@
         "path": "/images/AZsQAAAAcACQAAAAAAAAAQ",
         "readySelector": ".gallery-detail.has-image",
         "viewports": ["mobile", "desktop"]
-      },
-      {
-        "key": "manage-collections",
-        "path": "/manage/collections",
-        "readySelector": "text=下期专题草稿",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"]
-      },
-      {
-        "key": "manage-collections-create",
-        "path": "/manage/collections",
-        "readySelector": "[role=dialog]",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"],
-        "actions": [{ "role": "button", "name": "新建专题" }]
-      },
-      {
-        "key": "manage-collection-detail",
-        "path": "/manage/collections",
-        "readySelector": "text=图片与顺序",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"],
-        "actions": [{ "role": "link", "name": "编辑专题：安静的蓝色时刻" }]
-      },
-      {
-        "key": "manage-collection-list",
-        "path": "/manage/collections",
-        "readySelector": "[data-gallery-collection-list-item]",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"],
-        "actions": [
-          { "role": "link", "name": "编辑专题：安静的蓝色时刻" },
-          { "role": "button", "name": "列表视图" }
-        ]
-      },
-      {
-        "key": "manage-collection-settings",
-        "path": "/manage/collections",
-        "readySelector": "[data-gallery-collection-inspector]",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"],
-        "actions": [
-          { "role": "link", "name": "编辑专题：安静的蓝色时刻" },
-          { "role": "button", "name": "专题设置" }
-        ]
-      },
-      {
-        "key": "manage-collection-presentation",
-        "path": "/manage/collections",
-        "readySelector": "text=图片排序",
-        "authenticated": true,
-        "viewports": ["mobile", "desktop"],
-        "actions": [
-          { "role": "link", "name": "编辑专题：安静的蓝色时刻" },
-          { "role": "button", "name": "专题设置" },
-          { "role": "tab", "name": "展示" }
-        ]
       },
       {
         "key": "manage-images",

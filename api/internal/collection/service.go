@@ -10,7 +10,6 @@ import (
 )
 
 const (
-	KindEditorial = "gallery.editorial"
 	KindFavorites = "gallery.favorites"
 	ImageResource = "gallery.image"
 )
@@ -67,7 +66,6 @@ func New(store Store, resources ResourcePort, kinds ...Kind) (*Service, error) {
 
 func GalleryKinds() []Kind {
 	return []Kind{
-		{Name: KindEditorial, ResourceKind: ImageResource, OwnerKind: "site"},
 		{Name: KindFavorites, ResourceKind: ImageResource, OwnerKind: "user", ForceVisibility: "private", Singleton: true},
 	}
 }

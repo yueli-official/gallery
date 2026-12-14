@@ -215,10 +215,9 @@ func (s *Service) UpdateSiteSettings(ctx context.Context, input model.SiteSettin
 	}
 
 	expected := map[string]struct{}{
-		"random":      {},
-		"collections": {},
-		"latest":      {},
-		"trending":    {},
+		"random":   {},
+		"latest":   {},
+		"trending": {},
 	}
 	seenPositions := make(map[int]struct{}, len(expected))
 	for index := range input.HomeSections {
@@ -230,8 +229,8 @@ func (s *Service) UpdateSiteSettings(ctx context.Context, input model.SiteSettin
 			return nil, galleryerr.Validation("homeSections", "unsupported or duplicate home section")
 		}
 		delete(expected, section.Key)
-		if section.Position < 0 || section.Position > 3 {
-			return nil, galleryerr.Validation("homeSections", "home section position must be between 0 and 3")
+		if section.Position < 0 || section.Position > 2 {
+			return nil, galleryerr.Validation("homeSections", "home section position must be between 0 and 2")
 		}
 		if _, exists := seenPositions[section.Position]; exists {
 			return nil, galleryerr.Validation("homeSections", "home section positions must be unique")
@@ -247,15 +246,12 @@ func (s *Service) UpdateSiteSettings(ctx context.Context, input model.SiteSettin
 		if section.Key == "random" {
 			minimum, maximum = 12, 60
 		}
-		if section.Key == "collections" {
-			maximum = 12
-		}
 		if section.ItemLimit < minimum || section.ItemLimit > maximum {
 			return nil, galleryerr.Validation("homeSections", "section item limit is outside the supported range")
 		}
 	}
-	if len(input.HomeSections) != 4 || len(expected) != 0 {
-		return nil, galleryerr.Validation("homeSections", "all four home sections are required")
+	if len(expected) != 0 {
+		return nil, galleryerr.Validation("homeSections", "all three home sections are required")
 	}
 	value, err := s.store.UpdateSiteSettings(ctx, input)
 	if err == nil && value != nil {

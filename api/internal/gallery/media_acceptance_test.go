@@ -27,7 +27,7 @@ func (p *mediaAcceptancePort) AuthorizeMedia(_ context.Context, ids []string) (m
 }
 
 // The product service must project authorizations through its detail, related
-// and collection flows, and fail the entire response when authorization fails.
+// and favorites flows, and fail the entire response when authorization fails.
 func TestSignedMediaAcrossProductResponses(t *testing.T) {
 	ctx := context.Background()
 	store := &fakeStore{
@@ -37,11 +37,11 @@ func TestSignedMediaAcrossProductResponses(t *testing.T) {
 			{ImageCard: model.ImageCard{ID: testValueID, AssetID: "asset-b"}},
 		},
 		collectionDetail: &model.CollectionDetail{
-			Collection: model.Collection{ID: testCategoryID, Kind: "gallery.editorial", OwnerID: "gallery", CoverAssetID: "asset-c"},
+			Collection: model.Collection{ID: testCategoryID, Kind: "gallery.favorites", OwnerID: "user-1"},
 			Images:     []model.ImageCard{{ID: testFacetID, AssetID: "asset-b"}},
 		},
 	}
-	service := New(store)
+	service := New(&fakeCollectionStore{fakeStore: store})
 	port := &mediaAcceptancePort{}
 	service.SetMediaAuthorizationPort(port)
 	detail, err := service.Image(ctx, PublicID(testCategoryID), "")
@@ -55,8 +55,8 @@ func TestSignedMediaAcrossProductResponses(t *testing.T) {
 	if len(port.calls) != 2 || len(port.calls[1]) != 1 {
 		t.Fatalf("related assets were not deduplicated: %v", port.calls)
 	}
-	collection, err := service.AdminCollection(ctx, PublicID(testCategoryID), 1, 12)
-	if err != nil || collection.CoverDelivery == nil || collection.Images[0].Delivery == nil {
+	collection, err := service.Favorites(ctx, "user-1", 1, 12, "newest")
+	if err != nil || len(collection.Images) != 1 || collection.Images[0].Delivery == nil {
 		t.Fatalf("collection: %v", err)
 	}
 	port.err = errors.New("signer unavailable")
@@ -66,7 +66,7 @@ func TestSignedMediaAcrossProductResponses(t *testing.T) {
 	if value, err := service.RelatedImages(ctx, PublicID(testCategoryID), 12); err == nil || value != nil {
 		t.Fatal("related response succeeded without a valid media authorization")
 	}
-	if value, err := service.AdminCollection(ctx, PublicID(testCategoryID), 1, 12); err == nil || value != nil {
-		t.Fatal("collection succeeded without a valid media authorization")
+	if value, err := service.Favorites(ctx, "user-1", 1, 12, "newest"); err == nil || value != nil {
+		t.Fatal("favorites succeeded without a valid media authorization")
 	}
 }

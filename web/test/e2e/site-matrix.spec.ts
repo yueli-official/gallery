@@ -29,73 +29,28 @@ export function registerJourneySuite(product: string) {
         expect(errors).toEqual([]);
       });
 
-      test("公开首页板块只保留标题与动作", async ({ page }) => {
-        await page.goto(new URL("/?seed=section-copy", site.url).toString(), {
-          waitUntil: "domcontentloaded",
-        });
-        await settleNuxt(page);
-        const collections = page.getByRole("heading", {
-          name: "从专题进入",
-          exact: true,
-        });
-        await collections.scrollIntoViewIfNeeded();
-        await expect(collections).toBeVisible();
-        for (const copy of [
-          "沿着一个清晰主题，查看经过整理的图片集合。",
-          "最近完成处理和审核的公开图片。",
-          "近期获得更多有效浏览的图片。",
-        ]) {
-          await expect(page.getByText(copy, { exact: true })).toHaveCount(0);
-        }
-      });
-
-      test("公开图片目录支持分类、维度与标签组合筛选", async ({ page }) => {
+      test("公开图片目录支持分类、方向与标签组合筛选", async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 1000 });
         await page.goto(new URL("/images", site.url).toString(), {
           waitUntil: "domcontentloaded",
         });
         await settleNuxt(page);
 
-        const filters = page.getByRole("complementary", {
-          name: "图片过滤器",
-        });
-        for (const name of ["分类筛选", "维度筛选", "标签筛选"]) {
-          await expect(
-            filters.getByRole("tab", { name, exact: true }),
-          ).toBeVisible();
-        }
-        await expect(
-          filters.getByRole("heading", { name: "分类", exact: true }),
-        ).toBeVisible();
-        await filters.getByRole("checkbox", { name: "壁纸" }).check();
-        await filters.getByRole("tab", { name: "维度筛选" }).click();
-        for (const name of ["场景", "方向", "风格"]) {
-          await expect(
-            filters.getByRole("heading", { name, exact: true }),
-          ).toBeVisible();
-        }
-        await filters.getByRole("checkbox", { name: "场景：人物" }).check();
-        await filters.getByRole("tab", { name: "标签筛选" }).click();
-        await expect(
-          filters.getByRole("heading", { name: "热门标签", exact: true }),
-        ).toBeVisible();
-        await filters.getByRole("button", { name: /^标签：晨光，/u }).click();
-        await filters
-          .getByRole("button", { name: "应用", exact: true })
-          .click();
-
-        await expect(page).toHaveURL(/categories=wallpaper/u);
-        await expect(page).toHaveURL(/facets=scene:people/u);
+        await page.getByRole("button", { name: "筛选", exact: true }).click();
+        const filters = page.getByRole("complementary", { name: "图片筛选" });
+        await filters.getByRole("button", { name: /^游戏/ }).click();
+        await expect(page).toHaveURL(/categories=game/u);
+        await filters.getByRole("button", { name: "横图", exact: true }).click();
+        await expect(page).toHaveURL(/orientation=landscape/u);
+        await filters.getByRole("button", { name: "晨光", exact: true }).click();
         await expect(page).toHaveURL(/tag=demo-tag-1/u);
-        await expect(
-          page.getByRole("button", { name: "移除筛选：壁纸" }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole("button", { name: "移除筛选：场景：人物" }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole("button", { name: "移除筛选：标签：晨光" }),
-        ).toBeVisible();
+        await filters.getByRole("button", { name: "收起筛选" }).click();
+        await expect(page).toHaveURL(/categories=game/u);
+        await expect(page).toHaveURL(/orientation=landscape/u);
+        await expect(page).toHaveURL(/tag=demo-tag-1/u);
+        await expect(page.getByRole("button", { name: /^游戏/, pressed: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "移除筛选：横图" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "移除筛选：#晨光" })).toBeVisible();
         const accessibility = await new AxeBuilder({ page })
           .exclude("nuxt-devtools-frame")
           .analyze();

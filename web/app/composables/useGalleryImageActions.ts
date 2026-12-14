@@ -63,25 +63,26 @@ export function useGalleryImageActions(
   }
 
   async function toggleFavorite(): Promise<void> {
-    if (!image.value || favoritePending.value) return;
+    const current = image.value;
+    if (!current || favoritePending.value) return;
     if (!loggedIn.value) {
       await login();
       return;
     }
     favoritePending.value = true;
     try {
-      const next = !image.value.favorited;
+      const next = !current.favorited;
       await call(
-        `/me/favorites/${encodeURIComponent(image.value.id)}`,
+        `/me/favorites/${encodeURIComponent(current.id)}`,
         {
           method: next ? "PUT" : "DELETE",
           body: next ? { version: 0 } : undefined,
         },
       );
-      image.value.favorited = next;
-      image.value.metrics.favorites = Math.max(
+      current.favorited = next;
+      current.metrics.favorites = Math.max(
         0,
-        image.value.metrics.favorites + (next ? 1 : -1),
+        current.metrics.favorites + (next ? 1 : -1),
       );
     } catch (reason: any) {
       const status = actionFailureStatus(reason);

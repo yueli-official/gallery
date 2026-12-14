@@ -5,14 +5,14 @@
 - 当前实例：`gallery-main`；后续 Gallery 实例复用同一产品源码和独立实例库
 
 Gallery 是运营方维护的公开图片发现站，支持稳定 URL 的目录搜索/分类/Facet/Tag 筛选、Grid/Masonry、
-独立详情 Viewer、相关图片、专题、排行、私人收藏、投稿记录和批量投稿。它不建立创作者主页、关注、
+独立详情 Viewer、相关图片、排行、私人收藏、投稿记录和批量投稿。它不建立创作者主页、关注、
 评论或多图帖子。
 
 公开界面采用图片优先的连续发现布局。顶部搜索支持标题、说明、替代文本与标签的模糊搜索；
 输入 `#标签` 可按标签精确进入目录。首页只保留“随机看看”和“换一批”，分类、Facet 与标签
 筛选集中在浏览页。视觉规范见 [`DESIGN.md`](./DESIGN.md)。
 
-管理端覆盖 Dashboard、图片生命周期、投稿审核、处理单、专题编排、发现设置、分类治理和 Asset delivery settings。处理、审核、安全、发布是独立状态；公开资格必须同时满足全部策略，隐藏/删除/安全阻断始终 fail closed。
+管理端覆盖 Dashboard、图片生命周期、投稿审核、处理单、发现设置、分类治理和 Asset delivery settings。处理、审核、安全、发布是独立状态；公开资格必须同时满足全部策略，隐藏/删除/安全阻断始终 fail closed。
 
 ## 边界
 
@@ -90,7 +90,7 @@ Gallery API 默认监听 `8091`，Web 默认监听 `3007`；同一局域网设�
 脚本接入、权限范围与 PAT 媒体上传流程见[开发者令牌指南](./docs/developer-tokens.md)。
 
 Gallery 开发数据已由 `api/cmd/devseed` 自持，并在一个事务中幂等对账站点分类、128 张图片、48 条投稿、
-20 个处理单和 4 个专题。它只写 `GALLERY_DATABASE_URL` 指向的 Gallery 数据库；248 个实际图片对象及
+20 个处理单。它只写 `GALLERY_DATABASE_URL` 指向的 Gallery 数据库；248 个实际图片对象及
 Asset 记录由 Asset 仓的 `fixtureSet: gallery` 准备任务创建。任何产品 seed 都不得跨库写 Asset 表。
 
 ## Docker Compose 部署

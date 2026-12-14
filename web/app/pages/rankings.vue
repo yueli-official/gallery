@@ -82,7 +82,7 @@ useSeoMeta({
       title="排行加载失败"
       ><template #actions><UButton label="重试" @click="refresh()" /></template
     ></UAlert>
-    <GalleryImageGrid v-else-if="images.length" :items="images" view="grid" priority ranked />
+    <GalleryImageGrid v-else-if="images.length" :items="images" view="grid" priority ranked sequence-label="排行榜" />
     <GalleryCompactEmpty
       v-else
       icon="i-tabler-chart-bar"

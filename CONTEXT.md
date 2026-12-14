@@ -37,11 +37,11 @@ _Avoid_: Processing State、Review State
 _Avoid_: 单一 status 字段、审核通过
 
 **Collection（集合）**:
-同一种资源的组织容器。Gallery 使用 editorial 组织公开专题，使用 favorites 表达每个 User 的私人单例“我的收藏”。
+同一种资源的组织容器。Gallery 使用 favorites 表达每个 User 的私人单例“我的收藏”。
 _Avoid_: Category、Tag、Series、多图 Image
 
 **Collection Kind（集合种类）**:
-消费者以命名空间注册的集合行为，例如 gallery.editorial、gallery.favorites。
+消费者以命名空间注册的集合行为，例如 gallery.favorites。
 _Avoid_: 全局可任意写字符串、资源类型
 
 **Membership（成员关系）**:

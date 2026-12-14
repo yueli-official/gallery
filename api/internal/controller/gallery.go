@@ -92,19 +92,6 @@ func (c *Public) ListRelatedImages(ctx context.Context, req *v1.ListRelatedImage
 	return &v1.ListRelatedImagesRes{Items: itemsOrEmpty(values)}, nil
 }
 
-func (c *Public) ListCollections(ctx context.Context, _ *v1.ListCollectionsReq) (*v1.ListCollectionsRes, error) {
-	values, err := c.service.Collections(ctx)
-	return &v1.ListCollectionsRes{Collections: itemsOrEmpty(values)}, err
-}
-
-func (c *Public) GetCollection(ctx context.Context, req *v1.GetCollectionReq) (*v1.GetCollectionRes, error) {
-	value, err := c.service.Collection(ctx, req.Slug, req.Page, req.Size)
-	if err != nil {
-		return nil, err
-	}
-	return &v1.GetCollectionRes{Collection: *value}, nil
-}
-
 func (c *Public) GetRankings(ctx context.Context, req *v1.GetRankingsReq) (*v1.GetRankingsRes, error) {
 	value, err := c.service.Ranking(ctx, req.Kind, req.Window)
 	if err != nil {

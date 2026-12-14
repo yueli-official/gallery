@@ -15,8 +15,8 @@ func TestDefinitionCompiles(t *testing.T) {
 	if catalog.Consumer() != "gallery" {
 		t.Fatalf("consumer = %q", catalog.Consumer())
 	}
-	if catalog.Version() != 4 {
-		t.Fatalf("version = %d, want 4", catalog.Version())
+	if catalog.Version() != 5 {
+		t.Fatalf("version = %d, want 5", catalog.Version())
 	}
 }
 
@@ -53,7 +53,6 @@ func TestContentOperatorExcludesProtectedGovernanceCapabilities(t *testing.T) {
 	for _, required := range []authorization.CapabilityKey{
 		CapabilityImageUpdate,
 		CapabilitySubmissionReview,
-		CapabilityCollectionManage,
 		CapabilityClassificationProposalReview,
 		CapabilityCaseRead,
 		CapabilityCommentRead,

@@ -14,8 +14,6 @@ const managementCapabilities = [
   "gallery.comment.delete",
   "gallery.submission.read",
   "gallery.submission.review",
-  "gallery.collection.read",
-  "gallery.collection.manage",
   "gallery.classification.read",
   "gallery.classification.proposal_review",
   "gallery.classification.govern",

@@ -1,5 +1,5 @@
 # Repository instructions
-AGENTS version: 1.0.2
+AGENTS version: 1.0.13
 
 手工安装前端依赖前，在相邻 Workspace 执行 `./yl.ps1 frontend sync --local gallery` 准备共享源码。隔离构建和独立项目接入见[站群开发流程](../workspace/docs/source-workflow.md)。
 
@@ -11,6 +11,11 @@ AGENTS version: 1.0.2
   `../workspace/docs/multi-project-development.md` before cross-repository work or any local process lifecycle action. Product
   sessions treat Workspace contracts and `.doctor/` as read-only, use the Workspace CLI for generated state, use a separate Git
   worktree for concurrent writes to this repository, and never own shared Provider processes.
+
+## 公开站与验收
+
+- [产品职责](PRODUCT.md)、[图库设计](DESIGN.md)与 [Workspace 界面规范](../workspace/docs/ui-interaction-guidelines.md) 共同约束公开浏览。详情使用公开短地址，公开图片不显示投稿者身份。
+- 前端在 `web/` 执行 `corepack pnpm test`。固定依赖的类型检查与构建由相邻 Workspace 的 `./yl.ps1 build gallery --working` 执行。按受影响场景使用 CLI Playwright 验证并查看桌面、手机实际画面，入口见 [验收场景](web/test/e2e/contract.json)。
 
 ## Flightdeck
 

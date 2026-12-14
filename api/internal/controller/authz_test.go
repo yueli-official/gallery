@@ -64,7 +64,6 @@ func TestContentOperatorGetsDailyCapabilitiesButNotProtectedGovernance(t *testin
 	for _, capability := range []authorization.CapabilityKey{
 		galleryauthz.CapabilityImageUpdate,
 		galleryauthz.CapabilitySubmissionReview,
-		galleryauthz.CapabilityCollectionManage,
 		galleryauthz.CapabilityClassificationProposalReview,
 	} {
 		if _, err := requireCapability(ctx, capability); err != nil {

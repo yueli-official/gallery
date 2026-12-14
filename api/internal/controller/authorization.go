@@ -372,8 +372,6 @@ func galleryCapabilityViews() []v1.AuthorizationCapabilityView {
 		{Key: string(galleryauthz.CapabilityImageHide), DisplayName: "下架图片"},
 		{Key: string(galleryauthz.CapabilitySubmissionRead), DisplayName: "查看投稿审核队列"},
 		{Key: string(galleryauthz.CapabilitySubmissionReview), DisplayName: "审核投稿"},
-		{Key: string(galleryauthz.CapabilityCollectionRead), DisplayName: "查看专题集合"},
-		{Key: string(galleryauthz.CapabilityCollectionManage), DisplayName: "管理专题集合"},
 		{Key: string(galleryauthz.CapabilityClassificationRead), DisplayName: "查看分类体系"},
 		{Key: string(galleryauthz.CapabilityClassificationProposalReview), DisplayName: "审核标签提案"},
 		{Key: string(galleryauthz.CapabilityClassificationGovern), DisplayName: "治理分类体系"},

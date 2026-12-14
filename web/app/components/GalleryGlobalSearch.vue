@@ -1,13 +1,5 @@
 <script setup lang="ts">
-const props = withDefaults(
-  defineProps<{
-    compact?: boolean;
-    placeholder?: string;
-  }>(),
-  {
-    compact: false,
-  },
-);
+const props = defineProps<{ placeholder?: string }>();
 const route = useRoute();
 const router = useRouter();
 const gallerySite = useGallerySiteSettings();
@@ -34,9 +26,10 @@ watch(
 async function submit(): Promise<void> {
   const value = query.value.trim();
   const tag = value.startsWith("#") ? value.slice(1).trim() : "";
+  const state = parseGalleryCatalogState(route.path === "/" || route.path === "/images" ? route.query : {});
   await router.push({
     path: "/images",
-    query: tag ? { tag } : value ? { q: value } : undefined,
+    query: galleryCatalogQuery({ ...state, page: 1, tag, q: tag ? "" : value }),
   });
 }
 </script>
@@ -77,10 +70,20 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
-.gallery-global-search{display:flex;align-items:center;gap:.25rem;width:100%;max-width:54rem;min-width:0;padding:.1rem .15rem;border:1px solid var(--gallery-line);border-radius:.4rem;background:var(--gallery-panel-strong);transition:border-color .16s,box-shadow .16s}
-.gallery-global-search:focus-within{border-color:var(--gallery-accent);box-shadow:0 0 0 3px var(--gallery-accent-soft)}
-.gallery-search-input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:.55rem .45rem;color:var(--gallery-ink);font-size:.74rem;line-height:1.5}
+.gallery-global-search{display:flex;align-items:center;gap:.25rem;width:100%;max-width:20rem;margin-left:auto;min-width:0;padding:.1rem .4rem;border:1px solid transparent;border-bottom-color:var(--gallery-line);border-radius:0;background:transparent;transition:border-color .16s,box-shadow .16s}
+.gallery-global-search:focus-within{border-color:var(--gallery-accent);border-radius:.25rem;box-shadow:0 0 0 3px var(--gallery-accent-soft)}
+.gallery-search-input{flex:1;min-width:0;text-overflow:ellipsis;border:0;border-radius:0;background:transparent;padding:.45rem .25rem;color:var(--gallery-ink);font-size:.81rem;line-height:1.5}
 .gallery-search-input::placeholder{color:var(--gallery-muted)}
 .gallery-search-input:focus-visible{outline:none;box-shadow:none}
+@media(max-width: 767px){.gallery-global-search{max-width:none;padding-inline:0}.gallery-search-input{font-size:.77rem}.gallery-search-icon{margin-left:.15rem}}
+@media(max-width:389px){
+  .gallery-global-search { gap:0 }
+  .gallery-search-input:placeholder-shown::-webkit-search-cancel-button { display:none }
+}
+@media(max-width:365px){
+  .gallery-search-icon { display:none }
+  .gallery-search-input { font-size:.73rem; padding-inline:.15rem }
+  .gallery-search-submit { width:1.5rem }
+}
 .gallery-search-submit{border-radius:.2rem}
 </style>

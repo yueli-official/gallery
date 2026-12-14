@@ -192,7 +192,7 @@ onBeforeUnmount(() => { immersive.value = false; });
         <div v-if="canHide && image?.publicationState !== 'deleted'" class="border-t border-default pt-5"><UButton label="删除图片" icon="i-tabler-trash" color="error" variant="ghost" :disabled="saving || deleting" @click="void (deleteOpen = true)" /></div>
       </div>
     </template>
-    <UModal v-model:open="deleteOpen" title="删除这张图片？" description="删除后将不再公开展示，也会从专题中移除。" :dismissible="!deleting">
+    <UModal v-model:open="deleteOpen" title="删除这张图片？" description="删除后将不再公开展示。" :dismissible="!deleting">
       <template #body><GalleryFailureNotice :feedback="deleteFailure" /><p class="break-words text-sm">{{ image?.title }}</p></template>
       <template #footer><UButton label="取消" color="neutral" variant="ghost" :disabled="deleting" @click="void (deleteOpen = false)" /><UButton label="确认删除" color="error" :loading="deleting" @click="deleteImage" /></template>
     </UModal>

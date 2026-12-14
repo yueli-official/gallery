@@ -17,8 +17,8 @@ const dependencyRoot =
 
 export default defineNuxtConfig({
   colorMode: {
-    preference: "dark",
-    fallback: "dark",
+    preference: "light",
+    fallback: "light",
   },
 
   extends: ["@yueli/identity-nuxt", "@yueli/asset-nuxt"],
@@ -28,8 +28,6 @@ export default defineNuxtConfig({
       { pattern: "^/$", resource: "/" },
       { pattern: "^/images$", resource: "/images" },
       { pattern: "^/images/[^/]+$", resource: "/images/:id" },
-      { pattern: "^/collections$", resource: "/collections" },
-      { pattern: "^/collections/[^/]+$", resource: "/collections/:slug" },
     ],
   }]],
   // Fontsource files are bundled locally; automatic font discovery must not
@@ -118,9 +116,9 @@ export default defineNuxtConfig({
   app: {
     head: {
       link: [
-        { rel: "icon", type: "image/x-icon", href: "/favicon.ico?v=20261024-brand" },
-        { rel: "icon", type: "image/svg+xml", sizes: "any", href: "/favicon.svg?v=20261024-brand" },
-        { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=20261024-brand" },
+        { rel: "icon", type: "image/x-icon", href: "/favicon.ico?v=moon-gold" },
+        { rel: "icon", type: "image/svg+xml", sizes: "any", href: "/favicon.svg?v=moon-gold" },
+        { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=moon-gold" },
       ],
       htmlAttrs: { lang: "zh-CN" },
       meta: [
@@ -134,6 +132,9 @@ export default defineNuxtConfig({
   devServer: {
     host: "127.0.0.1",
     port: Number(process.env.NUXT_DEV_PORT || "3007"),
+    allowedHosts: process.env.LOCAL_GALLERY_ORIGIN
+      ? [new URL(process.env.LOCAL_GALLERY_ORIGIN).hostname]
+      : [],
   },
   nitro: {
     esbuild: {

@@ -28,8 +28,6 @@ const (
 	CapabilityImageHide                    authorization.CapabilityKey = "gallery.image.hide"
 	CapabilitySubmissionRead               authorization.CapabilityKey = "gallery.submission.read"
 	CapabilitySubmissionReview             authorization.CapabilityKey = "gallery.submission.review"
-	CapabilityCollectionRead               authorization.CapabilityKey = "gallery.collection.read"
-	CapabilityCollectionManage             authorization.CapabilityKey = "gallery.collection.manage"
 	CapabilityClassificationRead           authorization.CapabilityKey = "gallery.classification.read"
 	CapabilityClassificationProposalReview authorization.CapabilityKey = "gallery.classification.proposal_review"
 	CapabilityClassificationGovern         authorization.CapabilityKey = "gallery.classification.govern"
@@ -55,8 +53,6 @@ func Definition() authorization.Definition {
 		CapabilityImageHide,
 		CapabilitySubmissionRead,
 		CapabilitySubmissionReview,
-		CapabilityCollectionRead,
-		CapabilityCollectionManage,
 		CapabilityClassificationRead,
 		CapabilityClassificationProposalReview,
 		CapabilityCaseRead,
@@ -82,7 +78,7 @@ func Definition() authorization.Definition {
 
 	return authorization.Definition{
 		Consumer: "gallery",
-		Version:  4,
+		Version:  5,
 		Capabilities: []authorization.CapabilityDefinition{
 			{
 				Key: CapabilityPublicRead, Version: 1,
@@ -101,8 +97,6 @@ func Definition() authorization.Definition {
 			normalCapability(CapabilityImageHide),
 			normalCapability(CapabilitySubmissionRead),
 			normalCapability(CapabilitySubmissionReview),
-			normalCapability(CapabilityCollectionRead),
-			normalCapability(CapabilityCollectionManage),
 			normalCapability(CapabilityClassificationRead),
 			normalCapability(CapabilityClassificationProposalReview),
 			protectedCapability(CapabilityClassificationGovern),

@@ -4,6 +4,7 @@ import { createGalleryNotifier } from "~/utils/feedback";
 const props = defineProps<{
   imageId: string;
   title: string;
+  inline?: boolean;
 }>();
 const { loggedIn, login } = useAuth();
 const { call } = useGalleryApi();
@@ -42,6 +43,7 @@ async function save(): Promise<void> {
     class="gallery-favorite-button"
     :class="{
       'is-saved': saved,
+      'is-inline': inline,
       'cursor-wait opacity-65': pending,
     }"
     :disabled="pending"
@@ -53,6 +55,17 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.gallery-favorite-button{position:absolute;right:.45rem;top:.45rem;z-index:2;display:grid;place-items:center;width:1.9rem;height:1.9rem;border:1px solid #ffffff40;background:#10172080;color:#f7f4ed;border-radius:50%;cursor:pointer}.gallery-favorite-button.is-saved{background:var(--gallery-accent);color:var(--gallery-on-accent)}.gallery-favorite-button:disabled{opacity:.65}.gallery-favorite-button:hover:not(.is-saved){border-color:var(--gallery-accent);color:var(--gallery-accent)}
+.gallery-favorite-button{position:absolute;right:.45rem;top:.45rem;z-index:2;display:grid;place-items:center;width:1.9rem;height:1.9rem;border:1px solid #ffffff40;background:#10172080;color:#f4f6fc;border-radius:50%;cursor:pointer}.gallery-favorite-button.is-saved{background:var(--gallery-accent);color:var(--gallery-on-accent)}.gallery-favorite-button:disabled{opacity:.65}.gallery-favorite-button:hover:not(.is-saved){border-color:var(--gallery-accent);color:var(--gallery-accent)}
 @media(pointer:coarse){.gallery-favorite-button{width:2.75rem;height:2.75rem}}
+.gallery-favorite-button.is-inline {
+  inset: auto -.3rem .3rem auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--gallery-muted);
+  background: transparent;
+  border: none;
+  font-size: 1.12rem;
+}
+.gallery-favorite-button.is-inline:is(:hover, .is-saved) { color: var(--gallery-accent); background: var(--gallery-accent-soft); }
+@media(max-width:700px){.gallery-favorite-button.is-inline{bottom:0}}
 </style>

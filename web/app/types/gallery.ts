@@ -19,7 +19,7 @@ export interface GallerySubmissionPolicy {
 }
 
 export type GalleryHomeSectionKey =
-  "random" | "collections" | "latest" | "trending";
+  "random" | "latest" | "trending";
 
 export interface GalleryHomeSection {
   key: GalleryHomeSectionKey;
@@ -316,31 +316,18 @@ export interface GalleryClassificationTagProposal {
   reviewedAt?: string;
 }
 
-export interface GalleryCollection {
-	 coverDelivery?: GalleryMediaDelivery;
+export interface GalleryFavorites {
   id: string;
-  kind: "gallery.editorial" | "gallery.favorites";
+  kind: "gallery.favorites";
   resourceKind: "gallery.image";
-  ownerKind: "site" | "user";
-  visibility: "private" | "public";
+  ownerKind: "user";
+  visibility: "private";
   name: string;
   description: string;
   version: number;
-  slug?: string;
-  coverImageId?: string;
-  coverAssetId?: string;
-  coverAltText?: string;
-  coverWidth?: number;
-  coverHeight?: number;
-  coverColor?: string;
-  seoTitle?: string;
-  seoDescription?: string;
   itemCount: number;
   createdAt?: string;
   updatedAt?: string;
-}
-
-export interface GalleryCollectionDetail extends GalleryCollection {
   items: GalleryImageCard[];
   page: number;
   size: number;

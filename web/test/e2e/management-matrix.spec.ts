@@ -13,7 +13,6 @@ const managementRoutes = [
   "/manage/images",
   "/manage/comments",
   "/manage/submissions",
-  "/manage/collections",
   "/manage/classification",
   "/manage/cases",
   "/manage/discovery",
@@ -52,15 +51,6 @@ async function restoreDiscoveryName(
   if ((await field.inputValue()) === originalName) return;
   await field.fill(originalName);
   await saveDiscoverySettings(page);
-}
-
-async function populatedCollectionLink(page: Page, siteURL: string) {
-  const response = await page.request.get(new URL("/api/gallery/admin/collections", siteURL).toString());
-  expect(response.ok()).toBeTruthy();
-  const data = await response.json() as { items: Array<{ id: string; itemCount: number }> };
-  const collection = data.items.find(item => item.itemCount >= 3);
-  expect(collection, "seeded collection with at least three members").toBeTruthy();
-  return page.locator(`a[href="/manage/collections/${collection!.id}"]`).first();
 }
 
 async function openFirstImageEditor(page: Page): Promise<void> {
@@ -109,50 +99,6 @@ async function restoreImageTitle(
   await saveImageEditor(page);
 }
 
-async function saveCollectionSettings(page: Page): Promise<void> {
-  const response = page.waitForResponse(
-    (candidate) =>
-      candidate.request().method() === "PATCH" &&
-      /\/api\/gallery\/admin\/collections\/[^/?]+$/.test(candidate.url()),
-  );
-  const save = page
-    .locator("[data-gallery-collection-commandbar]")
-    .getByRole("button", { name: "保存", exact: true });
-  await save.click();
-  expect((await response).ok()).toBeTruthy();
-  await expect(
-    page
-      .locator("[data-gallery-collection-commandbar]")
-      .getByRole("button", { name: "已保存", exact: true }),
-  ).toBeVisible();
-}
-
-async function openCollectionSettings(page: Page): Promise<void> {
-  const inspector = page.getByRole("heading", {
-    name: "专题设置",
-    exact: true,
-  });
-  if (await inspector.isVisible().catch(() => false)) return;
-  await page.getByRole("button", { name: "专题设置", exact: true }).click();
-  await expect(inspector).toBeVisible();
-}
-
-async function restoreCollectionName(
-  page: Page,
-  collectionURL: string,
-  originalName: string,
-): Promise<void> {
-  await page.goto(collectionURL, { waitUntil: "domcontentloaded" });
-  await settleNuxt(page);
-  await openCollectionSettings(page);
-  const name = page
-    .getByRole("textbox", { name: "名称", exact: false })
-    .first();
-  if ((await name.inputValue()) === originalName) return;
-  await name.fill(originalName);
-  await saveCollectionSettings(page);
-}
-
 async function authenticatedPage(
   context: BrowserContext,
   siteURL: string,
@@ -175,7 +121,6 @@ export function registerManagementSuite(product: string) {
           "/api/gallery/admin/site-settings",
           "/api/gallery/admin/images?size=1",
           "/api/gallery/admin/comments?size=1",
-          "/api/gallery/admin/collections",
         ]) {
           const response = await request.get(
             new URL(path, site.url).toString(),
@@ -209,7 +154,6 @@ export function registerManagementSuite(product: string) {
             "/api/gallery/admin/overview",
             "/api/gallery/admin/site-settings",
             "/api/gallery/admin/images?size=1",
-            "/api/gallery/admin/collections",
           ]) {
             const response = await context.request.get(
               new URL(path, site.url).toString(),
@@ -646,7 +590,7 @@ export function registerManagementSuite(product: string) {
         }
       });
 
-      test("审核与权限任务使用带图标的统一页签并收口专题命名", async ({
+      test("审核与权限任务使用带图标的统一页签", async ({
         browser,
       }) => {
         const context = await loginE2E(browser, {
@@ -759,17 +703,6 @@ export function registerManagementSuite(product: string) {
           await expect(
             authorization.getByRole("heading", { name: "角色与能力" }),
           ).toBeVisible();
-
-          await page.goto(new URL("/manage/collections", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-          await expect(
-            page.getByRole("heading", { name: "专题", exact: true }),
-          ).toBeVisible();
-          await expect(page.getByText("专题策展", { exact: true })).toHaveCount(
-            0,
-          );
 
           await page.setViewportSize({ width: 390, height: 844 });
           for (const target of tabbedPages.slice(0, 2)) {
@@ -941,36 +874,6 @@ export function registerManagementSuite(product: string) {
         }
       });
 
-      test("新建专题表单使用完整宽度", async ({ browser }) => {
-        const context = await loginE2E(browser, {
-          viewport: { width: 1440, height: 900 },
-        });
-        const page = await authenticatedPage(context, site.url);
-        try {
-          await page.goto(new URL("/manage/collections", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-          await page.getByRole("button", { name: "新建专题" }).click();
-          const dialog = page.getByRole("dialog", { name: "新建专题" });
-          const [dialogBox, nameBox, slugBox, descriptionBox] =
-            await Promise.all([
-              dialog.boundingBox(),
-              dialog.getByRole("textbox", { name: "名称" }).boundingBox(),
-              dialog.getByRole("textbox", { name: "Slug" }).boundingBox(),
-              dialog.getByRole("textbox", { name: "说明" }).boundingBox(),
-            ]);
-          expect(dialogBox).toBeTruthy();
-          for (const field of [nameBox, slugBox, descriptionBox]) {
-            expect(field).toBeTruthy();
-            expect(field!.width).toBeGreaterThanOrEqual(dialogBox!.width - 64);
-          }
-          await dialog.getByRole("button", { name: "取消" }).click();
-        } finally {
-          await context.close();
-        }
-      });
-
       test("图片编辑器提供图片预览与删除入口", async ({ browser }) => {
         const context = await loginE2E(browser, {
           viewport: { width: 1440, height: 900 },
@@ -1109,21 +1012,9 @@ export function registerManagementSuite(product: string) {
         }
       });
 
-      test("图片专区支持网格列表与批量加入专题", async ({ browser }) => {
+      test("图片专区支持网格列表与批量设置主分类", async ({ browser }) => {
         const context = await loginE2E(browser);
         const page = await authenticatedPage(context, site.url);
-        let memberMutation: Record<string, unknown> | undefined;
-        await page.route(
-          "**/api/gallery/admin/collections/*/members",
-          async (route) => {
-            memberMutation = route.request().postDataJSON();
-            await route.fulfill({
-              status: 200,
-              contentType: "application/json",
-              body: JSON.stringify({ collection: {} }),
-            });
-          },
-        );
         try {
           await page.goto(new URL("/manage/images", site.url).toString(), {
             waitUntil: "domcontentloaded",
@@ -1150,287 +1041,10 @@ export function registerManagementSuite(product: string) {
             .first()
             .check();
           await page.getByRole("combobox", { name: "批量操作" }).click();
-          await page.getByRole("option", { name: "加入专题" }).click();
+          await page.getByRole("option", { name: "设置主分类" }).click();
           await page.getByRole("button", { name: "应用", exact: true }).click();
-
-          const dialog = page.getByRole("dialog", { name: "批量加入专题" });
-          await expect(dialog).toBeVisible();
-          await dialog
-            .getByRole("button", { name: "目标专题", exact: true })
-            .click();
-          await page.getByRole("option").first().click();
-          await dialog
-            .getByRole("button", { name: "确认应用", exact: true })
-            .click();
-          await expect(dialog).toHaveCount(0);
-          expect(memberMutation?.version).toEqual(expect.any(Number));
-          expect(memberMutation?.add).toHaveLength(1);
-          expect(memberMutation?.remove).toEqual([]);
+          await expect(page.getByRole("dialog", { name: "批量设置主分类" })).toBeVisible();
         } finally {
-          await context.close();
-        }
-      });
-
-      test("专题编辑器支持网格列表切换与右上角设置", async ({ browser }) => {
-        const context = await loginE2E(browser);
-        const page = await authenticatedPage(context, site.url);
-        try {
-          await page.goto(new URL("/manage/collections", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-          const firstCollection = await populatedCollectionLink(page, site.url);
-          await expect(firstCollection).toBeVisible();
-          const href = await firstCollection.getAttribute("href");
-          expect(href).toBeTruthy();
-
-          await page.goto(new URL(href!, site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-          await expect(
-            page.locator("[data-gallery-collection-commandbar]"),
-          ).toBeVisible();
-          await expect(
-            page.getByRole("heading", { name: "专题设置", exact: true }),
-          ).toHaveCount(0);
-
-          const grid = page.getByRole("button", {
-            name: "网格视图",
-            exact: true,
-          });
-          const list = page.getByRole("button", {
-            name: "列表视图",
-            exact: true,
-          });
-          await expect(grid).toHaveAttribute("aria-pressed", "true");
-          for (const toggle of [grid, list]) {
-            const icon = toggle.locator('[data-slot="leadingIcon"]');
-            await expect(icon).toBeVisible();
-            expect(
-              await icon.evaluate((element) => {
-                const style = getComputedStyle(element);
-                return (
-                  style.maskImage !== "none" ||
-                  style.webkitMaskImage !== "none" ||
-                  style.backgroundImage !== "none"
-                );
-              }),
-            ).toBeTruthy();
-          }
-          await expect(
-            page.locator("[data-gallery-collection-grid-item]").first(),
-          ).toBeVisible();
-          await list.click();
-          await expect(page).toHaveURL(/(?:\?|&)view=list(?:&|$)/u);
-          await expect(list).toHaveAttribute("aria-pressed", "true");
-          await expect(
-            page.locator("[data-gallery-collection-list-item]").first(),
-          ).toBeVisible();
-
-          await openCollectionSettings(page);
-          await expect(
-            page.locator("[data-gallery-collection-inspector]"),
-          ).toBeVisible();
-          await expect(
-            page.locator(
-              '[data-gallery-collection-inspector][data-inspector-mode="docked"]',
-            ),
-          ).toBeVisible();
-          for (const name of ["内容", "展示", "SEO"]) {
-            const tab = page.getByRole("tab", { name, exact: true });
-            await expect(
-              tab.locator('[data-slot="leadingIcon"]'),
-            ).toBeVisible();
-          }
-          const [inspectorBox, nameBox, slugBox, descriptionBox] =
-            await Promise.all([
-              page.locator("[data-gallery-collection-inspector]").boundingBox(),
-              page
-                .getByRole("textbox", { name: "名称", exact: false })
-                .first()
-                .boundingBox(),
-              page
-                .getByRole("textbox", { name: "Slug", exact: false })
-                .first()
-                .boundingBox(),
-              page
-                .getByRole("textbox", { name: "说明", exact: false })
-                .first()
-                .boundingBox(),
-            ]);
-          expect(inspectorBox).not.toBeNull();
-          for (const fieldBox of [nameBox, slugBox, descriptionBox]) {
-            expect(fieldBox).not.toBeNull();
-            expect(fieldBox!.width).toBeGreaterThan(inspectorBox!.width * 0.95);
-          }
-          const overflow = await page.evaluate(
-            () =>
-              document.documentElement.scrollWidth -
-              document.documentElement.clientWidth,
-          );
-          expect(overflow).toBeLessThanOrEqual(1);
-          const accessibility = await new AxeBuilder({ page })
-            .exclude("nuxt-devtools-frame")
-            .analyze();
-          expect(
-            accessibility.violations.filter((violation) =>
-              ["serious", "critical"].includes(violation.impact || ""),
-            ),
-          ).toEqual([]);
-        } finally {
-          await context.close();
-        }
-      });
-
-      test("专题编辑器支持拖拽、更多排序与批量移出", async ({ browser }) => {
-        const context = await loginE2E(browser);
-        const page = await authenticatedPage(context, site.url);
-        try {
-          await page.goto(new URL("/manage/collections", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          const firstCollection = await populatedCollectionLink(page, site.url);
-          await expect(firstCollection).toBeVisible();
-          const href = await firstCollection.getAttribute("href");
-          expect(href).toBeTruthy();
-          await page.goto(new URL(href!, site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-
-          const handles = page.getByRole("button", { name: /^拖动排序：/u });
-          await expect(handles.first()).toBeVisible();
-          await expect(handles.nth(2)).toBeVisible();
-          await handles
-            .first()
-            .dragTo(page.locator("[data-gallery-collection-grid-item]").nth(2));
-          await expect(
-            page.getByRole("button", { name: "保存顺序", exact: true }),
-          ).toBeEnabled();
-
-          await expect(
-            page.getByRole("button", { name: /^上移：/u }),
-          ).toHaveCount(0);
-          await page
-            .getByRole("button", { name: /^图片操作：/u })
-            .first()
-            .click();
-          for (const name of ["移到顶部", "上移", "下移", "移到底部"]) {
-            await expect(
-              page.getByRole("menuitem", { name, exact: true }),
-            ).toBeVisible();
-          }
-          await page.keyboard.press("Escape");
-
-          await page
-            .getByRole("checkbox", { name: /^选择图片：/u })
-            .first()
-            .check();
-          await page
-            .getByRole("button", { name: "批量移出专题", exact: true })
-            .click();
-          const removeDialog = page.getByRole("dialog", {
-            name: "批量移出专题",
-          });
-          await expect(removeDialog).toBeVisible();
-          await removeDialog.getByRole("button", { name: "取消" }).click();
-
-          await openCollectionSettings(page);
-          await page.getByRole("tab", { name: "展示", exact: true }).click();
-          await expect(
-            page.getByRole("combobox", { name: "图片排序" }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole("button", { name: "应用排序", exact: true }),
-          ).toBeVisible();
-        } finally {
-          await context.close();
-        }
-      });
-
-      test("专题添加图片默认展示可用图片", async ({ browser }) => {
-        const context = await loginE2E(browser);
-        const page = await authenticatedPage(context, site.url);
-        try {
-          await page.goto(new URL("/manage/collections", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          const firstCollection = await populatedCollectionLink(page, site.url);
-          await expect(firstCollection).toBeVisible();
-          const href = await firstCollection.getAttribute("href");
-          expect(href).toBeTruthy();
-          await page.goto(new URL(href!, site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await page.getByRole("button", { name: "添加图片" }).click();
-          const dialog = page.getByRole("dialog", { name: "添加图片" });
-          await expect(dialog).toBeVisible();
-          await expect(
-            dialog.getByRole("button", { name: "添加", exact: true }).first(),
-          ).toBeVisible();
-        } finally {
-          await context.close();
-        }
-      });
-
-      test("专题名称保存后刷新持久化且测试结束恢复原值", async ({
-        browser,
-      }) => {
-        const context = await loginE2E(browser);
-        const page = await authenticatedPage(context, site.url);
-        let originalName = "";
-        let collectionURL = "";
-        try {
-          await page.goto(new URL("/manage/collections", site.url).toString(), {
-            waitUntil: "domcontentloaded",
-          });
-          await settleNuxt(page);
-          const firstCollection = await populatedCollectionLink(page, site.url);
-          await expect(
-            firstCollection,
-            "验收夹具必须至少包含一个可编辑专题",
-          ).toBeVisible();
-          const href = await firstCollection.getAttribute("href");
-          expect(href).toBeTruthy();
-          collectionURL = new URL(href!, site.url).toString();
-
-          await page.goto(collectionURL, { waitUntil: "domcontentloaded" });
-          await settleNuxt(page);
-          await openCollectionSettings(page);
-          const name = page
-            .getByRole("textbox", { name: "名称", exact: false })
-            .first();
-          originalName = await name.inputValue();
-          const temporaryName = `${originalName.slice(0, 90)} · 验收`;
-          await name.fill(temporaryName);
-          await saveCollectionSettings(page);
-
-          await page.reload({ waitUntil: "domcontentloaded" });
-          await settleNuxt(page);
-          await openCollectionSettings(page);
-          await expect(
-            page.getByRole("textbox", { name: "名称", exact: false }).first(),
-          ).toHaveValue(temporaryName);
-
-          await page
-            .getByRole("textbox", { name: "名称", exact: false })
-            .first()
-            .fill(originalName);
-          await saveCollectionSettings(page);
-          await page.reload({ waitUntil: "domcontentloaded" });
-          await settleNuxt(page);
-          await openCollectionSettings(page);
-          await expect(
-            page.getByRole("textbox", { name: "名称", exact: false }).first(),
-          ).toHaveValue(originalName);
-        } finally {
-          if (collectionURL && originalName)
-            await restoreCollectionName(
-              page,
-              collectionURL,
-              originalName,
-            ).catch(() => undefined);
           await context.close();
         }
       });

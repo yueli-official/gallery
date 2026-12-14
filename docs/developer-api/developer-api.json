@@ -154,84 +154,6 @@
     },
     {
       "authentication": "pat",
-      "id": "get_api_v1_gallery_admin_collections",
-      "method": "GET",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1collections/get",
-      "path": "/api/v1/gallery/admin/collections",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.read"
-        ]
-      ],
-      "summary": "List private and public editorial collections"
-    },
-    {
-      "authentication": "pat",
-      "id": "post_api_v1_gallery_admin_collections",
-      "method": "POST",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1collections/post",
-      "path": "/api/v1/gallery/admin/collections",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ],
-      "summary": "Create an editorial image collection"
-    },
-    {
-      "authentication": "pat",
-      "id": "get_api_v1_gallery_admin_collections_collectionId",
-      "method": "GET",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1collections~1{collectionId}/get",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.read"
-        ]
-      ],
-      "summary": "Get one editorial collection with ordered members"
-    },
-    {
-      "authentication": "pat",
-      "id": "patch_api_v1_gallery_admin_collections_collectionId",
-      "method": "PATCH",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1collections~1{collectionId}/patch",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ],
-      "summary": "Update editorial metadata, SEO, cover and visibility"
-    },
-    {
-      "authentication": "pat",
-      "id": "post_api_v1_gallery_admin_collections_collectionId_members",
-      "method": "POST",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1collections~1{collectionId}~1members/post",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}/members",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ],
-      "summary": "Atomically add and remove editorial collection images"
-    },
-    {
-      "authentication": "pat",
-      "id": "put_api_v1_gallery_admin_collections_collectionId_order",
-      "method": "PUT",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1collections~1{collectionId}~1order/put",
-      "path": "/api/v1/gallery/admin/collections/{collectionId}/order",
-      "scopeAnyOf": [
-        [
-          "gallery.collection.manage"
-        ]
-      ],
-      "summary": "Replace the manual order for all editorial collection members"
-    },
-    {
-      "authentication": "pat",
       "id": "get_api_v1_gallery_admin_comments",
       "method": "GET",
       "openapiPointer": "#/paths/~1api~1v1~1gallery~1admin~1comments/get",
@@ -456,28 +378,6 @@
         ]
       ],
       "summary": "Approve or reject a ready submission"
-    },
-    {
-      "authentication": "public-or-pat",
-      "id": "get_api_v1_gallery_collections",
-      "method": "GET",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1collections/get",
-      "path": "/api/v1/gallery/collections",
-      "scopeAnyOf": [
-        []
-      ],
-      "summary": "List public editorial collections"
-    },
-    {
-      "authentication": "public-or-pat",
-      "id": "get_api_v1_gallery_collections_slug",
-      "method": "GET",
-      "openapiPointer": "#/paths/~1api~1v1~1gallery~1collections~1{slug}/get",
-      "path": "/api/v1/gallery/collections/{slug}",
-      "scopeAnyOf": [
-        []
-      ],
-      "summary": "Get a public editorial collection"
     },
     {
       "authentication": "public-or-pat",
@@ -715,18 +615,6 @@
       "label": "查看分类体系"
     },
     {
-      "capability": "gallery.collection.manage",
-      "description": "创建、编辑和编排专题；仍需当前账号拥有对应权限。",
-      "key": "gallery.collection.manage",
-      "label": "管理专题集合"
-    },
-    {
-      "capability": "gallery.collection.read",
-      "description": "读取私有和公开专题；仍需当前账号拥有对应权限。",
-      "key": "gallery.collection.read",
-      "label": "查看专题集合"
-    },
-    {
       "capability": "gallery.comment.create",
       "description": "以当前账号在公开图片下发表评论或回复。",
       "key": "gallery.comment.create",
@@ -842,5 +730,5 @@
     "openapi": "../../contracts/openapi/gallery.json"
   },
   "schemaVersion": 1,
-  "sourceDigest": "992b799b1e2125ec05ecfe98e3c6c77bf077aab3eb0484053eeb0ce45813d9f8"
+  "sourceDigest": "554767da6d134cf001b870527840d34c096ce406a39fe0ef3d5e6f0a6c36e564"
 }

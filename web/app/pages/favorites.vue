@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createGalleryNotifier } from "~/utils/feedback";
-import type { GalleryCollectionDetail } from "~/types/gallery";
+import type { GalleryFavorites } from "~/types/gallery";
 
 definePageMeta({ middleware: "auth" });
 const route = useRoute();
@@ -25,7 +25,7 @@ const sortItems = [
 const { data, error, pending, refresh } = await useAsyncData(
   "gallery-my-favorites",
   () =>
-    call<{ collection: GalleryCollectionDetail }>(
+    call<{ collection: GalleryFavorites }>(
       "/me/favorites",
       { query: { page: page.value, size: 24, sort: sort.value } },
     ),

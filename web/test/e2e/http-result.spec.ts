@@ -4,7 +4,7 @@ import { loginE2E, settleNuxt } from "./runtime";
 
 const site = process.env.GALLERY_E2E_URL || "http://192.168.5.7:3007";
 
-test("HTTP Result projects pages, 201 Location, 204 and per-item Problems", async ({
+test("HTTP Result projects pages, 201, 204 and per-item Problems", async ({
   browser,
 }) => {
   const context = await loginE2E(browser, {}, undefined, site);
@@ -21,15 +21,6 @@ test("HTTP Result projects pages, 201 Location, 204 and per-item Problems", asyn
     expect(page).not.toHaveProperty("totalPages");
     const imageId = page.items[0].id;
     const name = `http-result-${Date.now()}`;
-    const created = await request.post(
-      `${site}/api/gallery/admin/collections`,
-      { data: { name, slug: name, visibility: "private" } },
-    );
-    expect(created.status()).toBe(201);
-    const collection = (await created.json()).collection;
-    expect(created.headers().location).toBe(
-      `/api/gallery/admin/collections/${collection.id}`,
-    );
     const comment = await request.post(
       `${site}/api/gallery/images/${imageId}/comments`,
       { data: { content: name } },

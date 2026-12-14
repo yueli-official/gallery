@@ -5,6 +5,7 @@ defineProps<{ items: GalleryImageCard[]; removing?: string }>();
 const emit = defineEmits<{
   remove: [imageId: string];
 }>();
+const navigation = useGalleryViewerNavigation();
 </script>
 
 <template>
@@ -16,6 +17,7 @@ const emit = defineEmits<{
     >
       <NuxtLink
         :to="`/images/${encodeURIComponent(image.publicId)}`"
+        @click="navigation = galleryGroup('我的收藏', items, image.id)"
         class="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--gallery-accent)]"
       >
         <div

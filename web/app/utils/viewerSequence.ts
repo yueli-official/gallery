@@ -16,6 +16,17 @@ export interface ViewerNavigationSession {
   sequence: ViewerSequenceState;
   candidates: GalleryImageCard[];
   catalog?: ViewerCatalogContinuation;
+  label?: string;
+  fixed?: boolean;
+}
+
+export function galleryGroup(label: string, items: GalleryImageCard[], currentId: string): ViewerNavigationSession {
+  return {
+    label,
+    fixed: true,
+    candidates: [...items],
+    sequence: createViewerSequence(currentId, items.map(item => item.id)),
+  };
 }
 
 function uniqueIds(ids: string[]): string[] {

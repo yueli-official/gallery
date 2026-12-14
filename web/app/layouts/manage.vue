@@ -12,7 +12,7 @@ const { can, isAdministrator } = useGalleryMe();
 const sidebarOpen = ref(false);
 const imageEditorImmersive = useState("gallery-image-editor-immersive", () => false);
 const immersive = computed(() =>
-  /^\/manage\/collections\/[^/]+$/.test(route.path) || (/^\/manage\/images\/[^/]+$/.test(route.path) && imageEditorImmersive.value),
+  /^\/manage\/images\/[^/]+$/.test(route.path) && imageEditorImmersive.value,
 );
 
 const currentLabel = computed(() => {
@@ -20,7 +20,6 @@ const currentLabel = computed(() => {
   if (route.path.startsWith("/manage/images")) return "图片";
   if (route.path.startsWith("/manage/comments")) return "评论";
   if (route.path.startsWith("/manage/submissions")) return "投稿审核";
-  if (route.path.startsWith("/manage/collections")) return "专题";
   if (route.path.startsWith("/manage/classification")) return "分类与维度";
   if (route.path.startsWith("/manage/cases")) return "处理单";
   if (route.path.startsWith("/manage/discovery")) return "站点设置";
@@ -91,17 +90,6 @@ const navigation = computed<readonly AdminNavigationItem[]>(() => [
           icon: "i-tabler-photo-check",
           to: "/manage/submissions",
           active: active("/manage/submissions"),
-          onSelect: closeSidebar,
-        },
-      ]
-    : []),
-  ...(can("gallery.collection.read") || can("gallery.collection.manage")
-    ? [
-        {
-          label: "专题",
-          icon: "i-tabler-folders",
-          to: "/manage/collections",
-          active: active("/manage/collections"),
           onSelect: closeSidebar,
         },
       ]
