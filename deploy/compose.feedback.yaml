@@ -1,0 +1,12 @@
+# Merge with the product's Compose file. Only the Web gateway joins feedback.
+services:
+  gallery-web:
+    networks: [default, feedback]
+    environment:
+      YUELI_FEEDBACK_BASE: http://platform-feedback:8098
+      YUELI_FEEDBACK_SITE_TOKEN: ${YUELI_FEEDBACK_SITE_TOKEN:?set YUELI_FEEDBACK_SITE_TOKEN}
+      YUELI_FEEDBACK_TRUSTED_PROXY_IPS: ${YUELI_FEEDBACK_TRUSTED_PROXY_IPS:?set YUELI_FEEDBACK_TRUSTED_PROXY_IPS}
+networks:
+  feedback:
+    external: true
+    name: ${FEEDBACK_NETWORK:?set FEEDBACK_NETWORK}

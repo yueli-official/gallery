@@ -16,9 +16,9 @@ useHead({
   >
     <UApp :toaster="null">
       <NuxtLoadingIndicator color="var(--ui-primary)" :height="3" />
-      <NuxtLayout>
-        <NuxtPage />
-      </NuxtLayout>
+      <ConsumerSiteFeedback site="gallery" :areas="{ images: 'images', collections: 'collections', submit: 'submit', favorites: 'favorites' }">
+      <NuxtLayout><NuxtPage /></NuxtLayout>
+    </ConsumerSiteFeedback>
       <YFeedbackToastRegion />
     </UApp>
   </div>
