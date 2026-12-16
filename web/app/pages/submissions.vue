@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AccountLoginButton } from "@yueli/ui/account-menu/pattern";
 import { createGalleryNotifier } from "~/utils/feedback";
 import type { GallerySubmission } from "~/types/gallery";
 
@@ -148,7 +149,7 @@ useSeoMeta({ title: "我的投稿", robots: "noindex,nofollow" });
       description="登录后会关联到你的账号。"
     >
       <template #actions>
-        <UButton label="登录并关联投稿" @click="void login()" />
+        <AccountLoginButton prominent label="登录并关联投稿" @click="void login()" />
       </template>
     </UAlert>
 

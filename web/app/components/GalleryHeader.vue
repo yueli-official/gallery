@@ -39,10 +39,10 @@ watch(loggedIn, value => { if (value) void refreshMe(); });
       <NuxtLink to="/submit" class="submit"><UIcon name="i-tabler-plus" />投稿</NuxtLink>
       <UColorModeButton aria-label="切换明暗主题" />
       <YSiteLauncher />
-      <ConsumerAccountControl :trigger-mode="loggedIn ? 'collapsed' : 'inline'" class="max-md:hidden" :context-actions="contextActions" />
       <button type="button" class="menu" aria-label="打开导航" title="导航和已保存的筛选" @click="$emit('openNavigation')">
         <UIcon name="i-tabler-menu-2" />
       </button>
+      <ConsumerAccountControl class="max-md:hidden" :context-actions="contextActions" />
     </div>
   </header>
 </template>
@@ -85,7 +85,7 @@ nav [aria-current]::after {
   border-radius: 50%;
 }
 .header-actions { gap: .38rem; }
-.menu { justify-content: center; width: 2.25rem; height: 2.5rem; margin-right: -.4rem; font-size: 1.3rem; }
+.menu { justify-content: center; width: 2.25rem; height: 2.5rem; font-size: 1.3rem; }
 .submit { gap: .35rem; padding: .45rem .85rem; margin-right: .4rem; color: var(--gallery-canvas);
   background: var(--gallery-ink); font-size: .8rem; border-radius: .26rem; }
 .submit .iconify { font-size: 1.05rem; }
@@ -105,7 +105,7 @@ nav [aria-current]::after {
   .brand { font-size: 1.07rem; gap: .35rem; }
   .brand svg { width: 1.8rem; }
   .header-actions { gap: 0; }
-  .menu { width: 2.2rem; }
+  .menu { width: 2.2rem; margin-right: -.4rem; }
 }
 @media (max-width: 560px) {
   .brand span { display: none; }

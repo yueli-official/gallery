@@ -169,7 +169,7 @@ export function registerJourneySuite(product: string) {
           ),
         );
         await expect(
-          page.getByRole("heading", { name: "欢迎回来" }),
+          page.getByRole("heading", { name: "登录月离账户", exact: true }),
         ).toBeVisible();
         await page.waitForLoadState("load");
         expect(errors).toEqual([]);
