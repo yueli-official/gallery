@@ -22,7 +22,7 @@ describe("Gallery comments", () => {
     expect(section).toContain("sortOrder: order.value");
     expect(section).not.toContain("submissionId");
     expect(section).toContain("匿名评论需要审核");
-    expect(section).toContain("登录后直接发布");
+    expect(section).toContain("登录后署名");
     expect(section).not.toContain("GalleryCommentForm");
 
   });

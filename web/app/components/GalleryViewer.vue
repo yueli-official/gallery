@@ -367,7 +367,7 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
           </div>
           <GalleryImageGrid :items="related.slice(0, 8)" heading-level="h3" view="related" @related="openRelated" />
         </section>
-   <GalleryCommentSection :image-id="image.id" />
+   <GalleryCommentSection :key="image.id" :image-id="image.id" />
    <GalleryReportDialog v-model:open="reportOpen" :image-id="image.id" kind="report" />
       </div>
     </template>

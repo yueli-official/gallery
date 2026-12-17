@@ -8,6 +8,10 @@ type CommentView struct {
 	AuthorName  string        `json:"authorName"`
 	AvatarURL   string        `json:"avatarUrl,omitempty"`
 	IsAnonymous bool          `json:"isAnonymous"`
+	Likes       int           `json:"likes"`
+	Liked       bool          `json:"liked"`
+	Own         bool          `json:"own"`
+	Reported    bool          `json:"reported"`
 	Content     string        `json:"content"`
 	CreatedAt   string        `json:"createdAt"`
 	Replies     []CommentView `json:"replies,omitempty"`
@@ -40,10 +44,12 @@ type ListImageCommentsReq struct {
 	Size      int    `p:"size" d:"20"`
 }
 type ListImageCommentsRes struct {
-	Items []CommentView `json:"items"`
-	Total int           `json:"total"`
-	Page  int           `json:"page"`
-	Size  int           `json:"size"`
+	Closed    bool          `json:"closed"`
+	Anonymous bool          `json:"anonymous"`
+	Items     []CommentView `json:"items"`
+	Total     int           `json:"total"`
+	Page      int           `json:"page"`
+	Size      int           `json:"size"`
 }
 
 type CreateImageCommentReq struct {
@@ -60,6 +66,24 @@ type CreateImageCommentRes struct {
 	g.Meta  `status:"201"`
 	Comment CommentView `json:"comment"`
 	Pending bool        `json:"pending"`
+}
+
+type SetImageCommentLikeReq struct {
+	g.Meta    `path:"/api/v1/gallery/images/{imageId}/comments/{commentId}/like" method:"PUT" tags:"Gallery comments" summary:"Set the current user's like on a visible image comment"`
+	ImageID   string `p:"imageId" v:"required"`
+	CommentID string `p:"commentId" v:"required"`
+	Enabled   *bool  `json:"enabled"`
+}
+
+type SetImageCommentReportReq struct {
+	g.Meta    `path:"/api/v1/gallery/images/{imageId}/comments/{commentId}/report" method:"PUT" tags:"Gallery comments" summary:"Set the current user's report on a visible image comment"`
+	ImageID   string `p:"imageId" v:"required"`
+	CommentID string `p:"commentId" v:"required"`
+	Enabled   *bool  `json:"enabled"`
+}
+
+type SetImageCommentReactionRes struct {
+	g.Meta `status:"204"`
 }
 
 type ListAdminCommentsReq struct {

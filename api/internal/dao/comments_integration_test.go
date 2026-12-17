@@ -1,10 +1,12 @@
 package dao_test
 
 import (
+	"bytes"
 	"context"
 	"testing"
 	"time"
 
+	"github.com/yueli-official/gallery/api/internal/commentexport"
 	"github.com/yueli-official/gallery/api/internal/gallerycomments"
 )
 
@@ -38,6 +40,14 @@ INSERT INTO gallery_images (
 	if err := fixture.Store.InsertComment(ctx, reply); err != nil {
 		t.Fatal(err)
 	}
+	var snapshot bytes.Buffer
+	if n, err := commentexport.Export(ctx, fixture.SQL, &snapshot); err != nil || n != 2 || bytes.Count(snapshot.Bytes(), []byte("\n")) != 2 {
+		t.Fatalf("comment export before removal: n=%d err=%v", n, err)
+	}
+	heads, err := fixture.Store.CommentImages(ctx, []string{imageID})
+	if err != nil || heads[imageID].PublicID != "M8x5aBB1" || heads[imageID].AssetID != "01990000-0000-7000-8f00-000000000001" {
+		t.Fatalf("moderation metadata: %v err=%v", heads, err)
+	}
 	comments, total, err := fixture.Store.PublicComments(ctx, imageID, true, 20, 0)
 	if err != nil || total != 1 || len(comments) != 1 {
 		t.Fatalf("public comments = %#v total=%d err=%v", comments, total, err)
@@ -60,5 +70,9 @@ INSERT INTO gallery_images (
 	}
 	if comment, err := fixture.Store.Comment(ctx, reply.ID); err != nil || comment != nil {
 		t.Fatalf("reply after cascade soft delete = %#v err=%v", comment, err)
+	}
+	snapshot.Reset()
+	if n, err := commentexport.Export(ctx, fixture.SQL, &snapshot); err != nil || n != 0 || snapshot.Len() != 0 {
+		t.Fatalf("deleted comments in export: n=%d err=%v", n, err)
 	}
 }

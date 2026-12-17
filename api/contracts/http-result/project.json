@@ -29,7 +29,6 @@
     "gallery.gateway.timeout",
     "gallery.request.invalid",
     "gallery.request.method_not_allowed",
-    "gallery.request.body_too_large",
-    "gallery.not_authenticated"
+    "gallery.request.body_too_large"
   ]
 }

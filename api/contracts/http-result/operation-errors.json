@@ -231,7 +231,11 @@
       "gallery.forbidden",
       "gallery.not_found",
       "gallery.gone",
-      "common.unauthorized"
+      "common.unauthorized",
+      "gallery.not_authenticated",
+      "gallery.conflict",
+      "gallery.upstream_failed",
+      "gallery.rate_limited"
     ],
     "POST /api/v1/gallery/images/{imageId}/comments": [
       "common.internal",
@@ -249,7 +253,36 @@
       "gallery.rate_limited",
       "gallery.challenge_required",
       "gallery.abuse_unavailable",
-      "gallery.abuse_attempt_replayed"
+      "gallery.abuse_attempt_replayed",
+      "gallery.not_authenticated"
+    ],
+    "PUT /api/v1/gallery/images/{imageId}/comments/{commentId}/like": [
+      "common.internal",
+      "common.rate_limited",
+      "common.validation_failed",
+      "common.unauthorized",
+      "gallery.not_authenticated",
+      "gallery.not_initialized",
+      "gallery.authorization_unavailable",
+      "gallery.forbidden",
+      "gallery.not_found",
+      "gallery.conflict",
+      "gallery.upstream_failed",
+      "gallery.rate_limited"
+    ],
+    "PUT /api/v1/gallery/images/{imageId}/comments/{commentId}/report": [
+      "common.internal",
+      "common.rate_limited",
+      "common.validation_failed",
+      "common.unauthorized",
+      "gallery.not_authenticated",
+      "gallery.not_initialized",
+      "gallery.authorization_unavailable",
+      "gallery.forbidden",
+      "gallery.not_found",
+      "gallery.conflict",
+      "gallery.upstream_failed",
+      "gallery.rate_limited"
     ],
     "GET /api/v1/gallery/admin/comments": [
       "common.internal",
@@ -258,7 +291,12 @@
       "gallery.not_initialized",
       "gallery.authorization_unavailable",
       "gallery.forbidden",
-      "common.unauthorized"
+      "common.unauthorized",
+      "gallery.not_authenticated",
+      "gallery.not_found",
+      "gallery.conflict",
+      "gallery.upstream_failed",
+      "gallery.rate_limited"
     ],
     "PATCH /api/v1/gallery/admin/comments/{commentId}": [
       "common.internal",
@@ -272,7 +310,9 @@
       "gallery.conflict",
       "gallery.invalid_state",
       "gallery.upstream_failed",
-      "common.unauthorized"
+      "common.unauthorized",
+      "gallery.not_authenticated",
+      "gallery.rate_limited"
     ],
     "DELETE /api/v1/gallery/admin/comments/{commentId}": [
       "common.internal",
@@ -286,7 +326,9 @@
       "gallery.conflict",
       "gallery.invalid_state",
       "gallery.upstream_failed",
-      "common.unauthorized"
+      "common.unauthorized",
+      "gallery.not_authenticated",
+      "gallery.rate_limited"
     ],
     "GET /api/v1/gallery/discovery": [
       "common.internal",

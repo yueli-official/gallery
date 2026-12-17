@@ -1,0 +1,13 @@
+services:
+  gallery-api:
+    networks:
+      default: {}
+      comments:
+        aliases: [comments-gallery-api]
+    environment:
+      YUELI_COMMENTS_BASE: http://platform-comments:8099
+      YUELI_COMMENTS_SITE_TOKEN: ${YUELI_COMMENTS_SITE_TOKEN:?set YUELI_COMMENTS_SITE_TOKEN}
+networks:
+  comments:
+    external: true
+    name: ${COMMENTS_NETWORK:?set COMMENTS_NETWORK}

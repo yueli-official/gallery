@@ -14,11 +14,16 @@ const { loggedIn, user, login } = useAuth();
 
 const items = ref<GalleryComment[]>([]);
 const total = ref(0);
+const closed = ref(false);
+const anonymous = ref(false);
+const page = ref(1);
+const moreError = ref(false);
+const loadingMore = ref(false);
 const state = ref<PublicCommentState>("loading");
 const order = ref<PublicCommentOrder>("asc");
 const viewer = computed(() => ({
   authenticated: loggedIn.value,
-  name: user.value?.name || user.value?.email || "",
+  name: user.value?.name || user.value?.userKey || "",
   avatarUrl: user.value?.avatar || "",
 }));
 const messages: PublicCommentMessages = {
@@ -38,9 +43,9 @@ const messages: PublicCommentMessages = {
   writeComment: "写下你的评论…",
   writeReply: "写下回复…",
   authorName: "昵称 *",
-  authorEmail: "邮箱（选填，不公开）",
+  authorEmail: "",
   anonymousHint: "匿名评论需要审核",
-  login: "登录后直接发布",
+  login: "登录后署名",
   submit: "发表评论",
   submitReply: "回复",
   submitted: "评论已发布",
@@ -49,18 +54,31 @@ const messages: PublicCommentMessages = {
   nameRequired: "请填写昵称",
 };
 
-async function load() {
-  state.value = "loading";
+let sequence = 0;
+async function load(next = false) {
+  const id = ++sequence;
+  if (!next) state.value = "loading";
+  moreError.value = false;
+  loadingMore.value = next;
   try {
     const response = await call<GalleryCommentPage>(
       `/images/${encodeURIComponent(props.imageId)}/comments`,
-      { query: { page: 1, size: 100, sortOrder: order.value } },
+      { query: { page: next ? page.value + 1 : 1, size: 20, sortOrder: order.value } },
     );
-    items.value = response.items;
+    if (id !== sequence) return;
+    const known = new Set(items.value.map(c => c.id));
+    items.value = next ? items.value.concat(response.items.filter(c => !known.has(c.id))) : response.items;
+    closed.value = response.closed;
+    anonymous.value = response.anonymous;
+    page.value = response.page;
     total.value = response.total;
     state.value = "ready";
   } catch {
-    state.value = "error";
+    if (id !== sequence) return;
+    if (next) moreError.value = true;
+    else state.value = "error";
+  } finally {
+    if (id === sequence) loadingMore.value = false;
   }
 }
 
@@ -74,7 +92,6 @@ async function submitComment(draft: PublicCommentDraft) {
           content: draft.content,
           parentId: draft.parentId,
           authorName: draft.authorName,
-          authorEmail: draft.authorEmail,
         },
       },
     );
@@ -97,13 +114,18 @@ function formatCommentTime(value: string) {
   }).format(date);
 }
 
-watch(() => props.imageId, load);
-watch(order, load);
+async function change(action: "like" | "report", id: string, enabled: boolean) {
+  await call(`/images/${encodeURIComponent(props.imageId)}/comments/${encodeURIComponent(id)}/${action}`, {
+    method: "PUT", body: { enabled },
+  });
+}
+watch([() => props.imageId, order, () => user.value?.userKey], () => void load());
 onMounted(load);
 </script>
 
 <template>
   <section
+    id="comments"
     class="gallery-detail-comments mt-12 w-full rounded-2xl bg-muted p-3 sm:p-6 lg:mt-16 lg:p-8"
     data-gallery-comments
   >
@@ -115,11 +137,20 @@ onMounted(load);
       :viewer="viewer"
       :messages="messages"
       :format-time="formatCommentTime"
-      :submit="submitComment"
-      :login="login"
-      :retry="load"
-      allow-anonymous
+      :key="user?.userKey"
+      :submit="state === 'ready' ? submitComment : undefined"
+      :login="() => login()"
+      :retry="() => load()"
+      :closed="closed && state === 'ready'"
+      :allow-anonymous="anonymous"
+      hide-author-email
       input-position="bottom"
-    />
+    >
+      <template #actions="{ comment }">
+        <ConsumerCommentActions :comment="comment" :authenticated="loggedIn" :login="() => login()" :change="change" />
+      </template>
+    </PublicCommentThread>
+    <UButton v-if="state === 'ready' && page * 20 < total" variant="ghost" class="mt-2" block :loading="loadingMore"
+      :label="moreError ? '加载失败，点击重试' : '加载更多评论'" @click="load(true)" />
   </section>
 </template>

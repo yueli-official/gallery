@@ -419,6 +419,10 @@ export interface GalleryAdminOverview {
 export type GalleryCommentStatus = "pending" | "approved" | "spam" | "trash";
 
 export interface GalleryComment {
+  likes: number;
+  liked: boolean;
+  own: boolean;
+  reported: boolean;
   id: string;
   parentId?: string;
   authorName: string;
@@ -430,6 +434,8 @@ export interface GalleryComment {
 }
 
 export interface GalleryCommentPage {
+  closed: boolean;
+  anonymous: boolean;
   items: GalleryComment[];
   total: number;
   page: number;

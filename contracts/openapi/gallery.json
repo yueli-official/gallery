@@ -1277,6 +1277,18 @@
             "format": "bool",
             "type": "boolean"
           },
+          "liked": {
+            "format": "bool",
+            "type": "boolean"
+          },
+          "likes": {
+            "format": "int",
+            "type": "integer"
+          },
+          "own": {
+            "format": "bool",
+            "type": "boolean"
+          },
           "parentId": {
             "format": "string",
             "type": "string"
@@ -1288,6 +1300,10 @@
               "description": ""
             },
             "type": "array"
+          },
+          "reported": {
+            "format": "bool",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -2431,6 +2447,14 @@
       },
       "github.com.yueli-official.gallery.api.api.v1.ListImageCommentsRes": {
         "properties": {
+          "anonymous": {
+            "format": "bool",
+            "type": "boolean"
+          },
+          "closed": {
+            "format": "bool",
+            "type": "boolean"
+          },
           "items": {
             "format": "[]v1.CommentView",
             "items": {
@@ -3215,6 +3239,52 @@
             "description": ""
           }
         },
+        "type": "object"
+      },
+      "github.com.yueli-official.gallery.api.api.v1.SetImageCommentLikeReq": {
+        "properties": {
+          "commentId": {
+            "format": "string",
+            "type": "string"
+          },
+          "enabled": {
+            "format": "*bool",
+            "type": "boolean"
+          },
+          "imageId": {
+            "format": "string",
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageId",
+          "commentId"
+        ],
+        "type": "object"
+      },
+      "github.com.yueli-official.gallery.api.api.v1.SetImageCommentReactionRes": {
+        "properties": {},
+        "type": "object"
+      },
+      "github.com.yueli-official.gallery.api.api.v1.SetImageCommentReportReq": {
+        "properties": {
+          "commentId": {
+            "format": "string",
+            "type": "string"
+          },
+          "enabled": {
+            "format": "*bool",
+            "type": "boolean"
+          },
+          "imageId": {
+            "format": "string",
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageId",
+          "commentId"
+        ],
         "type": "object"
       },
       "github.com.yueli-official.gallery.api.api.v1.TagSuggestionsReq": {
@@ -7811,6 +7881,118 @@
           }
         },
         "summary": "Comment on a public image",
+        "tags": [
+          "Gallery comments"
+        ]
+      }
+    },
+    "/api/v1/gallery/images/{imageId}/comments/{commentId}/like": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "format": "string",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "format": "string",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "format": "*bool",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.SetImageCommentReactionRes",
+                  "description": ""
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Set the current user's like on a visible image comment",
+        "tags": [
+          "Gallery comments"
+        ]
+      }
+    },
+    "/api/v1/gallery/images/{imageId}/comments/{commentId}/report": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "format": "string",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "format": "string",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "format": "*bool",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.yueli-official.gallery.api.api.v1.SetImageCommentReactionRes",
+                  "description": ""
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Set the current user's report on a visible image comment",
         "tags": [
           "Gallery comments"
         ]

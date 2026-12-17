@@ -94,6 +94,12 @@ Asset 只接受带 `X-Yueli-Token-Site: gallery-main-web` 的本站 PAT，并在
 
 API 资源 ID 与网页定位键独立。图片 DTO 的 `publicId` 和投稿结果的 `imagePublicId` 用于 `/images/<8位键>`；按网页键读取使用 `GET /api/v1/gallery/images/by-key/{key}`。现有资源 ID 继续用于收藏、评论、下载和治理请求，不应自行拼成网页链接。迁移与旧地址处理见[图片公开地址](image-public-keys.md)。
 
+## 图片评论
+
+仍通过 Gallery API 查询和发布评论。请求带 PAT 时，图库用在线验证返回的用户公开标识署名。图库只向[评论中心](central-comments.md)传递业务字段，不转交 PAT、Cookie、IP、浏览器标识或邮箱。匿名留言的 `authorEmail` 可省略，传入时仅校验格式。
+
+列表的 `closed` 和 `anonymous` 分别表示已关闭评论和允许匿名留言。每条评论的 `likes` 和 `liked` 分别是点赞数和当前用户的点赞状态。点赞和举报需要登录图库，PAT 没有这两项权限。后台审核沿用各项管理权限，永久删除前先将评论移入回收站。
+
 ## 本地接入
 
 从 Workspace 运行：

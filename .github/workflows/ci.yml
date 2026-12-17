@@ -54,7 +54,7 @@ jobs:
         env:
           GOWORK: "off"
         run: >-
-          go run github.com/yueli-official/foundation/go/httpcontract/cmd/httpcontract@v0.4.1
+          go run github.com/yueli-official/foundation/go/httpcontract/cmd/httpcontract
           -errors contracts/errors/catalog.json -operations contracts/http-result/operations.json
           -generate-go internal/galleryerr/catalog_gen.go -package galleryerr
           -generate-ts ../web/app/generated/galleryFailure.ts -ts-type GalleryFailure
@@ -75,7 +75,7 @@ jobs:
             temp_dir="$(mktemp -d)"
             git show "${base_ref}:api/contracts/errors/catalog.json" > "${temp_dir}/errors.json"
             git show "${base_ref}:api/contracts/http-result/operations.json" > "${temp_dir}/operations.json"
-            go run github.com/yueli-official/foundation/go/httpcontract/cmd/httpcontract@v0.4.1 \
+            go run github.com/yueli-official/foundation/go/httpcontract/cmd/httpcontract \
               -errors contracts/errors/catalog.json -operations contracts/http-result/operations.json \
               -base-errors "${temp_dir}/errors.json" -base-operations "${temp_dir}/operations.json"
           fi

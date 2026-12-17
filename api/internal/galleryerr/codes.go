@@ -49,6 +49,10 @@ func Forbidden() error {
 	return mapped(CodeForbidden, nil)
 }
 
+func NotAuthenticated() error {
+	return mapped(CodeUnauthorized, nil)
+}
+
 func AuthorizationUnavailable() error {
 	return mapped(CodeAuthorizationUnavailable, nil)
 }

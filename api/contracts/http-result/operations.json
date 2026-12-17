@@ -46,7 +46,9 @@
         "gallery.conflict",
         "gallery.invalid_state",
         "gallery.upstream_failed",
-        "common.unauthorized"
+        "common.unauthorized",
+        "gallery.not_authenticated",
+        "gallery.rate_limited"
       ]
     },
     {
@@ -280,7 +282,12 @@
         "gallery.not_initialized",
         "gallery.authorization_unavailable",
         "gallery.forbidden",
-        "common.unauthorized"
+        "common.unauthorized",
+        "gallery.not_authenticated",
+        "gallery.not_found",
+        "gallery.conflict",
+        "gallery.upstream_failed",
+        "gallery.rate_limited"
       ]
     },
     {
@@ -488,7 +495,11 @@
         "gallery.forbidden",
         "gallery.not_found",
         "gallery.gone",
-        "common.unauthorized"
+        "common.unauthorized",
+        "gallery.not_authenticated",
+        "gallery.conflict",
+        "gallery.upstream_failed",
+        "gallery.rate_limited"
       ]
     },
     {
@@ -869,7 +880,9 @@
         "gallery.conflict",
         "gallery.invalid_state",
         "gallery.upstream_failed",
-        "common.unauthorized"
+        "common.unauthorized",
+        "gallery.not_authenticated",
+        "gallery.rate_limited"
       ]
     },
     {
@@ -1483,7 +1496,8 @@
         "gallery.rate_limited",
         "gallery.challenge_required",
         "gallery.abuse_unavailable",
-        "gallery.abuse_attempt_replayed"
+        "gallery.abuse_attempt_replayed",
+        "gallery.not_authenticated"
       ]
     },
     {
@@ -1742,6 +1756,52 @@
         "gallery.invalid_state",
         "gallery.upstream_failed",
         "common.unauthorized"
+      ]
+    },
+    {
+      "id": "gallery.put.api.v1.gallery.images.by-imageId.comments.by-commentId.like",
+      "method": "PUT",
+      "path": "/api/v1/gallery/images/{imageId}/comments/{commentId}/like",
+      "success": {
+        "status": 204,
+        "kind": "empty"
+      },
+      "errors": [
+        "common.internal",
+        "common.rate_limited",
+        "common.validation_failed",
+        "common.unauthorized",
+        "gallery.not_authenticated",
+        "gallery.not_initialized",
+        "gallery.authorization_unavailable",
+        "gallery.forbidden",
+        "gallery.not_found",
+        "gallery.conflict",
+        "gallery.upstream_failed",
+        "gallery.rate_limited"
+      ]
+    },
+    {
+      "id": "gallery.put.api.v1.gallery.images.by-imageId.comments.by-commentId.report",
+      "method": "PUT",
+      "path": "/api/v1/gallery/images/{imageId}/comments/{commentId}/report",
+      "success": {
+        "status": 204,
+        "kind": "empty"
+      },
+      "errors": [
+        "common.internal",
+        "common.rate_limited",
+        "common.validation_failed",
+        "common.unauthorized",
+        "gallery.not_authenticated",
+        "gallery.not_initialized",
+        "gallery.authorization_unavailable",
+        "gallery.forbidden",
+        "gallery.not_found",
+        "gallery.conflict",
+        "gallery.upstream_failed",
+        "gallery.rate_limited"
       ]
     },
     {

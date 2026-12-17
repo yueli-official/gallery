@@ -66,7 +66,7 @@ func main() {
 		}
 		server.Configure(httpServer, server.Deps{
 			Gallery: galleryservice.New(nil), Authorization: galleryauthz.New(authz),
-			Comments: gallerycomments.New(nil, nil),
+			Comments: gallerycomments.New(nil, nil, nil, nil),
 		})
 		if handled, exportErr := runtime.ExportOpenAPIIfRequested(httpServer); handled {
 			if exportErr != nil {
@@ -199,7 +199,11 @@ func main() {
 		appconfig.IdentityBaseURL(ctx),
 		runtime.TelemetryHTTPClient(nil),
 	)
-	comments := gallerycomments.New(store, commentProfiles, commentguard.New(abuseActions))
+	center, err := gallerycomments.NewCenter(os.Getenv("YUELI_COMMENTS_BASE"), os.Getenv("YUELI_COMMENTS_SITE_TOKEN"), runtime.TelemetryHTTPClient(nil))
+	if err != nil {
+		g.Log().Error(ctx, "gallery comments unavailable", "error", err)
+	}
+	comments := gallerycomments.New(store, center, commentProfiles, commentguard.New(abuseActions))
 	assetCfg := appconfig.LoadAssetClient(ctx)
 	assetPort, err := assetclient.NewHTTP(assetclient.Config{
 		BaseURL: assetCfg.BaseURL, TokenURL: assetCfg.TokenURL, ClientID: assetCfg.ClientID,

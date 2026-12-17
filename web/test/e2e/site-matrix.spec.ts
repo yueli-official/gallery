@@ -89,6 +89,8 @@ export function registerJourneySuite(product: string) {
               contentType: "application/json",
               body: JSON.stringify({
                 total: 2,
+                anonymous: true,
+                closed: false,
                 page: 1,
                 size: 20,
                 items: [
@@ -115,8 +117,12 @@ export function registerJourneySuite(product: string) {
           },
         );
 
+        const listing = await page.request.get(new URL("/api/gallery/images?size=1", site.url).toString());
+        expect(listing.ok()).toBeTruthy();
+        const [image] = (await listing.json()).items;
+        expect(image.publicId).toMatch(/^[A-Za-z0-9]{8}$/);
         await page.goto(
-          new URL("/images/AZsQAAAAcACQAAAAAAAAAQ", site.url).toString(),
+          new URL("/images/" + image.publicId, site.url).toString(),
           { waitUntil: "domcontentloaded" },
         );
         await settleNuxt(page);

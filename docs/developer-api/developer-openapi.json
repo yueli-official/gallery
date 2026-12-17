@@ -265,6 +265,18 @@
             "format": "bool",
             "type": "boolean"
           },
+          "liked": {
+            "format": "bool",
+            "type": "boolean"
+          },
+          "likes": {
+            "format": "int",
+            "type": "integer"
+          },
+          "own": {
+            "format": "bool",
+            "type": "boolean"
+          },
           "parentId": {
             "format": "string",
             "type": "string"
@@ -276,6 +288,10 @@
               "description": ""
             },
             "type": "array"
+          },
+          "reported": {
+            "format": "bool",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -742,6 +758,14 @@
       },
       "github.com.yueli-official.gallery.api.api.v1.ListImageCommentsRes": {
         "properties": {
+          "anonymous": {
+            "format": "bool",
+            "type": "boolean"
+          },
+          "closed": {
+            "format": "bool",
+            "type": "boolean"
+          },
           "items": {
             "format": "[]v1.CommentView",
             "items": {
@@ -5280,5 +5304,5 @@
     }
   },
   "x-yueli-deployment-status": "unknown",
-  "x-yueli-source-digest": "554767da6d134cf001b870527840d34c096ce406a39fe0ef3d5e6f0a6c36e564"
+  "x-yueli-source-digest": "88ec696696e1831b6395a61240b39c1f7a3e29bdcc732556b81b6bf6e0d31e2a"
 }

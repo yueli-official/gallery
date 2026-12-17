@@ -1,8 +1,10 @@
-// Package gallerycomments owns public Image discussion and site-wide comment moderation.
+// Package gallerycomments adapts Gallery image permissions and presentation to the comment center.
 package gallerycomments
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"time"
 
@@ -36,6 +38,10 @@ type CreateInput struct {
 }
 
 type Comment struct {
+	Likes          int
+	Liked          bool
+	Own            bool
+	Reported       bool
 	ID             string
 	ImageID        string
 	ParentID       string
@@ -57,8 +63,10 @@ type Thread struct {
 }
 
 type ImageHead struct {
-	ID    string
-	Title string
+	PublicID string `orm:"public_id"`
+	AssetID  string `orm:"asset_id"`
+	ID       string
+	Title    string
 }
 
 type AdminComment struct {
@@ -72,10 +80,12 @@ type AdminComment struct {
 }
 
 type PublicPage struct {
-	Items []Thread
-	Total int
-	Page  int
-	Size  int
+	Closed    bool
+	Anonymous bool
+	Items     []Thread
+	Total     int
+	Page      int
+	Size      int
 }
 
 type AdminQuery struct {
@@ -93,17 +103,11 @@ type AdminPage struct {
 	Size  int
 }
 
-// Store is the internal persistence seam. The Module owns validation,
-// two-level threading, public-ID normalization and presentation.
-type Store interface {
+// Images is restricted to local image metadata. All thread storage and
+// moderation, including validation of reply parents, belong to Center.
+type Images interface {
 	PublicImage(context.Context, string) (*ImageHead, error)
-	Comment(context.Context, string) (*Comment, error)
-	InsertComment(context.Context, Comment) error
-	PublicComments(context.Context, string, bool, int, int) ([]Comment, int, error)
-	Replies(context.Context, []string) (map[string][]Comment, error)
-	AdminComments(context.Context, AdminQuery) ([]AdminComment, int, error)
-	SetStatus(context.Context, string, Status) (bool, error)
-	SoftDelete(context.Context, string) (bool, error)
+	CommentImages(context.Context, []string) (map[string]ImageHead, error)
 }
 
 type PublicProfile struct {
@@ -121,145 +125,188 @@ type Guard interface {
 }
 
 type Module struct {
-	store    Store
+	images   Images
+	center   *Center
 	profiles ProfileResolver
 	guard    Guard
 }
 
-func New(store Store, profiles ProfileResolver, guards ...Guard) *Module {
-	module := &Module{store: store, profiles: profiles}
-	if len(guards) > 0 {
-		module.guard = guards[0]
-	}
-	return module
+func New(images Images, center *Center, profiles ProfileResolver, guard Guard) *Module {
+	return &Module{images: images, center: center, profiles: profiles, guard: guard}
 }
 
-func (module *Module) ListPublic(ctx context.Context, rawImageID string, ascending bool, page, size int) (*PublicPage, error) {
-	imageID, err := galleryservice.DatabaseID(rawImageID)
+func (module *Module) publicImage(ctx context.Context, rawID string) (*ImageHead, error) {
+	if module.images == nil || module.center == nil {
+		return nil, galleryerr.NotInitialized("comments")
+	}
+	id, err := galleryservice.DatabaseID(rawID)
 	if err != nil {
 		return nil, galleryerr.Validation("imageId", "invalid image identifier")
 	}
+	image, err := module.images.PublicImage(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if image == nil || image.ID != id {
+		return nil, galleryerr.NotFound("image", rawID)
+	}
+	return image, nil
+}
+
+func sortOrder(asc bool) string {
+	if asc {
+		return "asc"
+	}
+	return "desc"
+}
+
+func (module *Module) ListPublic(ctx context.Context, viewer, rawImageID string, ascending bool, page, size int) (*PublicPage, error) {
+	image, err := module.publicImage(ctx, rawImageID)
+	if err != nil {
+		return nil, err
+	}
 	page, size = normalizePage(page, size)
-	if module.store == nil {
-		return nil, galleryerr.NotInitialized("comments")
-	}
-	if image, err := module.store.PublicImage(ctx, imageID); err != nil {
-		return nil, err
-	} else if image == nil {
-		return nil, galleryerr.NotFound("image", rawImageID)
-	}
-	tops, total, err := module.store.PublicComments(ctx, imageID, ascending, size, (page-1)*size)
+	imageID := galleryservice.PublicID(image.ID)
+	data, err := list(ctx, module.center, "list", viewer, pageRequest{ResourceType: "image", ResourceID: imageID, Page: page, Size: size, SortOrder: sortOrder(ascending)})
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]string, 0, len(tops))
-	for _, comment := range tops {
-		ids = append(ids, comment.ID)
-	}
-	replies, err := module.store.Replies(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	profiles := module.resolveProfiles(ctx, tops, replies)
-	items := make([]Thread, 0, len(tops))
-	for _, top := range tops {
-		thread := Thread{Comment: module.present(top, profiles)}
-		for _, reply := range replies[top.ID] {
-			thread.Replies = append(thread.Replies, module.present(reply, profiles))
+	items := make([]Thread, 0, len(data.Items))
+	var comments []Comment
+	for _, top := range data.Items {
+		if !top.valid() || top.ResourceID != imageID || top.Status != StatusApproved || top.ParentID != "" {
+			return nil, invalidResponse()
 		}
+		thread := Thread{Comment: top.comment()}
+		comments = append(comments, thread.Comment)
+		for _, reply := range top.Replies {
+			if !reply.valid() || reply.ResourceID != imageID || reply.Status != StatusApproved || reply.ParentID != top.ID || len(reply.Replies) != 0 {
+				return nil, invalidResponse()
+			}
+			thread.Replies = append(thread.Replies, reply.comment())
+		}
+		comments = append(comments, thread.Replies...)
 		items = append(items, thread)
 	}
-	return &PublicPage{Items: items, Total: total, Page: page, Size: size}, nil
+	profiles := module.resolveProfiles(ctx, comments)
+	for i := range items {
+		items[i].Comment = module.present(items[i].Comment, profiles)
+		for j, reply := range items[i].Replies {
+			items[i].Replies[j] = module.present(reply, profiles)
+		}
+	}
+	return &PublicPage{Items: items, Total: data.Total, Page: page, Size: size, Closed: data.Closed, Anonymous: data.Anonymous}, nil
+}
+
+func (module *Module) React(ctx context.Context, user, rawImageID, rawCommentID, action string, enabled bool) error {
+	if user == "" {
+		return galleryerr.NotAuthenticated()
+	}
+	if action != "like" && action != "report" {
+		return galleryerr.Validation("action", "invalid comment reaction")
+	}
+	id, err := galleryservice.DatabaseID(rawCommentID)
+	if err != nil {
+		return galleryerr.Validation("commentId", "invalid comment identifier")
+	}
+	image, err := module.publicImage(ctx, rawImageID)
+	if err != nil {
+		return err
+	}
+	_, err = post[struct{}](ctx, module.center, action, user, map[string]any{"resourceId": galleryservice.PublicID(image.ID), "resourceType": "image", "id": galleryservice.PublicID(id), "enabled": enabled}, 204)
+	return err
 }
 
 func (module *Module) Create(ctx context.Context, actor Actor, rawImageID string, input CreateInput) (Comment, bool, error) {
-	if module.store == nil {
-		return Comment{}, false, galleryerr.NotInitialized("comments")
-	}
-	imageID, err := galleryservice.DatabaseID(rawImageID)
-	if err != nil {
-		return Comment{}, false, galleryerr.Validation("imageId", "invalid image identifier")
-	}
 	content := strings.TrimSpace(input.Content)
-	if length := len([]rune(content)); length < 1 || length > 5000 {
+	if n := len([]rune(content)); n < 1 || n > 5000 {
 		return Comment{}, false, galleryerr.Validation("content", "comment must contain 1 to 5000 characters")
 	}
-	if image, err := module.store.PublicImage(ctx, imageID); err != nil {
+	image, err := module.publicImage(ctx, rawImageID)
+	if err != nil {
 		return Comment{}, false, err
-	} else if image == nil {
-		return Comment{}, false, galleryerr.NotFound("image", rawImageID)
 	}
-	comment := Comment{
-		ID: identifier.MustNew().String(), ImageID: imageID, Content: content,
-		UserKey: strings.TrimSpace(actor.UserKey), IP: strings.TrimSpace(actor.IP),
-		UserAgent: strings.TrimSpace(actor.Agent), CreatedAt: time.Now().UTC(),
-	}
-	if comment.UserKey != "" {
-		comment.Status = StatusApproved
-	} else {
-		comment.AuthorName = strings.TrimSpace(input.AuthorName)
-		comment.AuthorEmail = strings.TrimSpace(input.AuthorEmail)
-		if length := len([]rune(comment.AuthorName)); length < 1 || length > 40 {
+	req := createRequest{ResourceType: "image", ResourceID: galleryservice.PublicID(image.ID), ResourceTitle: image.Title, Content: content, UserKey: strings.TrimSpace(actor.UserKey)}
+	req.Pending = req.UserKey == "" || countLinks(content) > 2
+	if req.UserKey == "" {
+		req.AuthorName = strings.TrimSpace(input.AuthorName)
+		if n := len([]rune(req.AuthorName)); n < 1 || n > 40 {
 			return Comment{}, false, galleryerr.Validation("authorName", "anonymous comments require a name of at most 40 characters")
 		}
-		if comment.AuthorEmail != "" && !looksLikeEmail(comment.AuthorEmail) {
+		if email := strings.TrimSpace(input.AuthorEmail); email != "" && !looksLikeEmail(email) {
 			return Comment{}, false, galleryerr.Validation("authorEmail", "invalid email")
 		}
-		comment.Status = StatusPending
 	}
 	if strings.TrimSpace(input.ParentID) != "" {
-		parentID, err := galleryservice.DatabaseID(input.ParentID)
+		id, err := galleryservice.DatabaseID(input.ParentID)
 		if err != nil {
 			return Comment{}, false, galleryerr.Validation("parentId", "invalid parent comment identifier")
 		}
-		parent, err := module.store.Comment(ctx, parentID)
-		if err != nil {
-			return Comment{}, false, err
-		}
-		if parent == nil || parent.ImageID != imageID {
-			return Comment{}, false, galleryerr.Validation("parentId", "parent comment was not found on this image")
-		}
-		if parent.ParentID != "" {
-			comment.ParentID = parent.ParentID
-		} else {
-			comment.ParentID = parent.ID
-		}
+		req.ParentID = galleryservice.PublicID(id)
 	}
-	if countLinks(content) > 2 {
-		comment.Status = StatusPending
+	attemptID := strings.TrimSpace(input.AbuseAttemptID)
+	if attemptID == "" {
+		attemptID = identifier.MustNew().String()
 	}
 	if module.guard != nil {
-		if err := module.guard.Admit(ctx, actor, input.AbuseAttemptID, input.ChallengeProof); err != nil {
+		if err := module.guard.Admit(ctx, actor, attemptID, input.ChallengeProof); err != nil {
 			return Comment{}, false, err
 		}
 	}
-	if err := module.store.InsertComment(ctx, comment); err != nil {
+	sum := sha256.Sum256([]byte(attemptID))
+	req.RequestID = hex.EncodeToString(sum[:16])
+	data, err := post[createResponse](ctx, module.center, "create", "", req, 201)
+	if err != nil {
 		return Comment{}, false, err
 	}
-	profiles := module.resolveProfiles(ctx, []Comment{comment}, nil)
-	comment = module.present(comment, profiles)
-	return comment, comment.Status != StatusApproved, nil
+	e := data.Comment
+	if !e.valid() || e.ResourceID != req.ResourceID || e.UserKey != req.UserKey || (e.ParentID == "") != (req.ParentID == "") || data.Pending != (e.Status != StatusApproved) || (req.Pending && !data.Pending) {
+		return Comment{}, false, invalidResponse()
+	}
+	comment := e.comment()
+	return module.present(comment, module.resolveProfiles(ctx, []Comment{comment})), data.Pending, nil
 }
 
-func (module *Module) ListAdmin(ctx context.Context, query AdminQuery) (*AdminPage, error) {
-	if module.store == nil {
+func (module *Module) ListAdmin(ctx context.Context, actor string, query AdminQuery) (*AdminPage, error) {
+	if actor == "" {
+		return nil, galleryerr.Forbidden()
+	}
+	if module.images == nil {
 		return nil, galleryerr.NotInitialized("comments")
 	}
 	query.Page, query.Size = normalizePage(query.Page, query.Size)
-	query.Keyword = strings.TrimSpace(query.Keyword)
 	if query.Status != "" && !validStatus(query.Status) {
 		return nil, galleryerr.Validation("status", "invalid comment status")
 	}
-	items, total, err := module.store.AdminComments(ctx, query)
+	data, err := list(ctx, module.center, "manage", actor, pageRequest{Page: query.Page, Size: query.Size, SortOrder: sortOrder(query.Ascending), Status: query.Status, Keyword: strings.TrimSpace(query.Keyword)})
 	if err != nil {
 		return nil, err
+	}
+	ids := make([]string, 0, len(data.Items))
+	items := make([]AdminComment, 0, len(data.Items))
+	for _, entry := range data.Items {
+		if !entry.valid() || (query.Status != "" && query.Status != entry.Status) {
+			return nil, invalidResponse()
+		}
+		id, _ := galleryservice.DatabaseID(entry.ResourceID)
+		ids = append(ids, id)
+		items = append(items, AdminComment{Comment: entry.comment(), ParentUserKey: entry.ParentUserKey, ParentAuthorName: entry.ParentAuthorName, ParentContent: entry.ParentContent, ImageTitle: entry.ResourceTitle})
+	}
+	images, err := module.images.CommentImages(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, id := range ids {
+		if image, ok := images[id]; ok {
+			items[i].ImageTitle, items[i].ImagePublicID, items[i].ImageAssetID = image.Title, image.PublicID, image.AssetID
+		}
 	}
 	comments := make([]Comment, 0, len(items))
 	for _, item := range items {
 		comments = append(comments, item.Comment)
 		comments = append(comments, Comment{UserKey: item.ParentUserKey})
 	}
-	profiles := module.resolveProfiles(ctx, comments, nil)
+	profiles := module.resolveProfiles(ctx, comments)
 	for index := range items {
 		items[index].Comment = module.present(items[index].Comment, profiles)
 		if items[index].ParentContent != "" {
@@ -270,12 +317,12 @@ func (module *Module) ListAdmin(ctx context.Context, query AdminQuery) (*AdminPa
 			}
 		}
 	}
-	return &AdminPage{Items: items, Total: total, Page: query.Page, Size: query.Size}, nil
+	return &AdminPage{Items: items, Total: data.Total, Page: query.Page, Size: query.Size}, nil
 }
 
-func (module *Module) SetStatus(ctx context.Context, rawID string, status Status) (Comment, error) {
-	if module.store == nil {
-		return Comment{}, galleryerr.NotInitialized("comments")
+func (module *Module) SetStatus(ctx context.Context, actor, rawID string, status Status) (Comment, error) {
+	if actor == "" {
+		return Comment{}, galleryerr.Forbidden()
 	}
 	if status != StatusApproved && status != StatusSpam && status != StatusTrash {
 		return Comment{}, galleryerr.Validation("status", "invalid moderation target")
@@ -284,39 +331,28 @@ func (module *Module) SetStatus(ctx context.Context, rawID string, status Status
 	if err != nil {
 		return Comment{}, galleryerr.Validation("commentId", "invalid comment identifier")
 	}
-	changed, err := module.store.SetStatus(ctx, id, status)
+	id = galleryservice.PublicID(id)
+	e, err := post[entry](ctx, module.center, "moderate", actor, map[string]string{"id": id, "status": string(status)}, 200)
 	if err != nil {
 		return Comment{}, err
 	}
-	if !changed {
-		return Comment{}, galleryerr.NotFound("comment", rawID)
+	if !e.valid() || e.ID != id || e.Status != status {
+		return Comment{}, invalidResponse()
 	}
-	comment, err := module.store.Comment(ctx, id)
-	if err != nil {
-		return Comment{}, err
-	}
-	if comment == nil {
-		return Comment{}, galleryerr.NotFound("comment", rawID)
-	}
-	return module.present(*comment, module.resolveProfiles(ctx, []Comment{*comment}, nil)), nil
+	c := e.comment()
+	return module.present(c, module.resolveProfiles(ctx, []Comment{c})), nil
 }
 
-func (module *Module) Delete(ctx context.Context, rawID string) error {
-	if module.store == nil {
-		return galleryerr.NotInitialized("comments")
+func (module *Module) Delete(ctx context.Context, actor, rawID string) error {
+	if actor == "" {
+		return galleryerr.Forbidden()
 	}
 	id, err := galleryservice.DatabaseID(rawID)
 	if err != nil {
 		return galleryerr.Validation("commentId", "invalid comment identifier")
 	}
-	deleted, err := module.store.SoftDelete(ctx, id)
-	if err != nil {
-		return err
-	}
-	if !deleted {
-		return galleryerr.NotFound("comment", rawID)
-	}
-	return nil
+	_, err = post[struct{}](ctx, module.center, "delete", actor, map[string]string{"id": galleryservice.PublicID(id)}, 204)
+	return err
 }
 
 func (module *Module) present(comment Comment, profiles map[string]PublicProfile) Comment {
@@ -329,13 +365,10 @@ func (module *Module) present(comment Comment, profiles map[string]PublicProfile
 			comment.AvatarMediaKey = profile.AvatarMediaKey
 		}
 	}
-	comment.ID = galleryservice.PublicID(comment.ID)
-	comment.ImageID = galleryservice.PublicID(comment.ImageID)
-	comment.ParentID = galleryservice.PublicID(comment.ParentID)
 	return comment
 }
 
-func (module *Module) resolveProfiles(ctx context.Context, comments []Comment, replies map[string][]Comment) map[string]PublicProfile {
+func (module *Module) resolveProfiles(ctx context.Context, comments []Comment) map[string]PublicProfile {
 	if module.profiles == nil {
 		return map[string]PublicProfile{}
 	}
@@ -349,11 +382,6 @@ func (module *Module) resolveProfiles(ctx context.Context, comments []Comment, r
 	}
 	for _, comment := range comments {
 		appendID(comment.UserKey)
-	}
-	for _, children := range replies {
-		for _, comment := range children {
-			appendID(comment.UserKey)
-		}
 	}
 	return module.profiles.Resolve(ctx, ids)
 }

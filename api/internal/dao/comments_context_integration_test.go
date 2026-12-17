@@ -2,9 +2,11 @@ package dao_test
 
 import (
 	"context"
+	"io"
 	"strings"
 	"testing"
 
+	"github.com/yueli-official/gallery/api/internal/commentexport"
 	"github.com/yueli-official/gallery/api/internal/gallerycomments"
 )
 
@@ -39,5 +41,8 @@ func TestAdminCommentContextSurvivesFiltering(t *testing.T) {
 	}
 	if items[0].ParentAuthorName != "" || items[0].ParentContent != "" {
 		t.Fatal("deleted parent context must not be returned")
+	}
+	if n, err := commentexport.Export(context.Background(), f.SQL, io.Discard); err != nil || n != 0 {
+		t.Fatalf("orphan reply in export: n=%d err=%v", n, err)
 	}
 }
