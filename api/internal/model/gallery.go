@@ -590,6 +590,25 @@ type SubmissionAssetFacts struct {
 	Height      int
 }
 
+type SubmissionCheck struct {
+	ID      string `orm:"id"`
+	AssetID string `orm:"asset_id"`
+	Attempt int64  `orm:"preview_check_attempt"`
+}
+
+type PreviewStatus struct {
+	State string
+	Facts SubmissionAssetFacts
+}
+
+const (
+	PreviewProcessing = "processing"
+	PreviewFailed     = "failed"
+	PreviewReady      = "ready"
+	// A successful, scoped lookup found no usable image for this ID.
+	PreviewUnavailable = "unavailable"
+)
+
 type AdminSubmissionQuery struct {
 	Search          string
 	SortBy          string

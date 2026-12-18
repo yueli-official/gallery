@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gallery 图片发布
 // @namespace    https://gallery.yuelili.com/
-// @version      1.5.0
+// @version      1.5.1
 // @description  悬停网页图片，后台发布到 Gallery，支持作品角色、分组图片特征及完成通知。
 // @match        https://*/*
 // @match        http://*/*
@@ -54,7 +54,7 @@
   let target = null, chosen = null, options = null, busy = false, job = null, pointerFrame = 0, pointerTarget = null, identityDraft = null, editorRevision = 0;
   const tasks = [];
   const taskPrefix = 'gallery-publish-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-  let pumpingTasks = false;
+  const uploads = [], reviews = [];
   const error = failure => showFailure('error', failure);
   const progress = message => { $('progress').textContent = message; };
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -525,7 +525,7 @@
         task.nodes = { row, status, failure, retry, settings, link, notice, renderedError: null };
       }
       const nodes = task.nodes;
-      const message = task.state === 'queued' ? '等待上传' : task.progress;
+      const message = task.state === 'queued' ? (task.submissionId ? '投稿已保存，等待审核' : '等待上传') : task.progress;
       if (nodes.status.textContent !== message) nodes.status.textContent = message;
       if (nodes.renderedError !== task.error) { renderFailure(nodes.failure, task.error || ''); nodes.renderedError = task.error; }
       nodes.retry.hidden = task.state !== 'failed' || (task.uncertain && !task.submissionId);
@@ -553,15 +553,23 @@
     if (!token.startsWith('pat_')) {
       task.error = Object.assign(new Error('请先保存 Gallery 开发者令牌。'), { requestContext: 'gallery', httpStatus: 401 }); renderTasks(); return;
     }
-    task.token = token; task.state = 'queued'; task.error = null; task.notificationError = ''; renderTasks(); void pumpTasks();
+    task.token = token; task.error = null; task.notificationError = ''; enqueueTask(task);
   }
-  async function pumpTasks() {
-    if (pumpingTasks) return;
-    pumpingTasks = true;
-    try {
-      let task;
-      while ((task = tasks.find(item => item.state === 'queued'))) await runTask(task);
-    } finally { pumpingTasks = false; }
+  // Decode one image at a time. Waiting for a preview must not occupy the upload queue.
+  function enqueueTask(task) {
+    const queue = task.submissionId ? reviews : uploads;
+    task.state = 'queued';
+    queue.push(task);
+    renderTasks();
+    if (queue.length === 1) void pumpTasks(queue);
+  }
+  async function pumpTasks(queue) {
+    while (queue.length) {
+      const task = queue[0];
+      await runTask(task);
+      queue.shift();
+      if (task.state === 'queued') enqueueTask(task);
+    }
   }
   async function waitForSubmission(job, request, progress) {
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -570,9 +578,10 @@
       if (!item) throw new Error('投稿记录暂不可见，请在 Gallery 确认后继续。');
       job.result = item; job.uncertain = false; renderTasks();
       if (['published', 'duplicate'].includes(item.outcome)) return item;
+      if (item.outcome === 'pending' && item.failureCode === 'preview_generation_failed') throw new Error('投稿已保存，预览生成失败。请到资源管理重试预览图，恢复后点“继续发布”。');
       if (['failed', 'rejected', 'withdrawn'].includes(item.outcome) || item.processingState === 'failed' || ['blocked', 'unavailable'].includes(item.safetyState)) throw new Error('当前图片未通过处理或安全检查，请到 Gallery 查看。');
       if (item.processingState === 'ready' && ['safe', 'uncertain'].includes(item.safetyState)) return item;
-      progress('正在处理图片，等待审核…'); await sleep(2000);
+      progress('投稿已保存，等待预览生成…'); await sleep(2000);
     }
     throw new Error('图片仍在处理中。稍后点“继续发布”，会继续当前投稿。');
   }
@@ -589,7 +598,7 @@
       selection: { url: chosen.url, page: chosen.page, title: chosen.title, referrerPolicy: chosen.element?.referrerPolicy || document.querySelector('meta[name="referrer"]')?.content || '' } });
     tasks.push(job);
     if ($('remember').checked) GM_setValue('gallery-defaults', { categoryId: submissionPayload.primaryCategoryId, facets: submissionPayload.facets });
-    renderTasks(); dialog.close(); $('tasks-toggle').focus(); void pumpTasks();
+    enqueueTask(job); dialog.close(); $('tasks-toggle').focus();
   }
   async function runTask(job) {
     job.state = 'running'; job.error = null;
@@ -599,8 +608,8 @@
     const progress = message => { job.progress = message; renderTasks(); };
     try {
       if (!job.submissionId) {
-        if (!job.blob) { progress('读取并处理图片…'); job.blob = await downloadImage(job.selection); }
         if (!job.assetId) {
+          if (!job.blob) { progress('读取并处理图片…'); job.blob = await downloadImage(job.selection); }
           progress('准备上传…');
           if (!job.draft) job.draft = await request(ASSET, '/api/v1/asset-references/drafts', 'POST', {}, '创建上传草稿');
           if (!job.draft.id) throw new Error('上传草稿响应异常。');
@@ -612,16 +621,19 @@
           if (upload.protocol !== 'https:' || !job.init.uploadToken) throw new Error('上传地址或凭据无效。');
           if (!job.uploaded) { progress('上传图片…'); job.uncertain = true; await transport({ url: upload.href, method: 'PUT', headers: { 'Content-Type': 'image/webp', ...job.init.uploadHeaders }, data: job.blob }, '上传图片', 'upload'); job.uploaded = true; job.uncertain = false; }
           progress('保存图片…'); job.uncertain = true;
-          const finalized = await request(ASSET, '/api/v1/assets/finalize', 'POST', { uploadToken: job.init.uploadToken, draftSessionId: job.draft.id }, '保存图片');
+          const finalized = await request(ASSET, '/api/v1/assets/finalize', 'POST', { uploadToken: job.init.uploadToken, draftSessionId: job.draft.id, deferPreviews: true }, '保存图片');
           if (!finalized.asset?.id) throw new Error('图片保存结果未确认，请到 Gallery 查看。');
           job.assetId = finalized.asset.id; job.uncertain = false;
+          job.blob = null; job.init = null; job.draft = null;
         }
         progress('创建投稿…'); job.uncertain = true;
         const created = await request(GALLERY, '/api/v1/gallery/submissions', 'POST', { ...submissionPayload, assetId: job.assetId }, '创建投稿');
         if (!created.submission?.id) throw new Error('投稿结果未确认，请查看我的投稿。');
         job.submissionId = created.submission.id; job.payload = submissionPayload; job.uncertain = false;
-        job.result = created.submission; renderTasks();
+        job.result = created.submission; job.state = 'queued';
+        return;
       }
+      progress('读取投稿状态…');
       const ready = await waitForSubmission(job, request, progress);
       let result = ready;
       if (!['published', 'duplicate'].includes(ready.outcome)) {
@@ -637,9 +649,10 @@
       job.state = 'failed'; job.error = failure;
       progress(job.uncertain ? '结果尚未确认，请先查看 Gallery' : job.submissionId ? '投稿已保存，可继续发布' : '发布未完成');
     } finally {
-      job.token = '';
-      if (job.done) { job.blob = null; job.init = null; job.draft = null; }
-      renderTasks(); notifyTask(job);
+      if (job.state !== 'queued') {
+        job.token = '';
+        renderTasks(); notifyTask(job);
+      }
     }
   }
   $('launch').addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); if (target) open({ ...target }); });

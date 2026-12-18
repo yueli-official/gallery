@@ -31,8 +31,8 @@ describe("submission review action", () => {
   it("explains why a queued submission cannot be approved", () => {
     expect(submissionReviewAction(submission())).toEqual({
       canApprove: false,
-      label: "等待媒体处理",
-      reason: "媒体正在排队；处理完成后这里会自动变为可批准。",
+      label: "等待生成预览",
+      reason: "预览生成后才能通过审核。",
     });
   });
 
@@ -42,6 +42,13 @@ describe("submission review action", () => {
         submission({ processingState: "ready", safetyState: "uncertain" }),
       ),
     ).toMatchObject({ canApprove: true, label: "通过" });
+  });
+
+  it("keeps approval disabled while the saved image needs a preview retry", () => {
+    const saved = submission({ processingState: "failed", failureCode: "preview_generation_failed" });
+    expect(submissionReviewAction(saved).canApprove).toBe(false);
+    expect(submissionStatus(saved)).toBe("等待重试");
+    expect(submissionReviewAction({ ...saved, processingState: "ready", failureCode: "", safetyState: "uncertain" }).canApprove).toBe(true);
   });
 
   it("uses the operator-gated preview route instead of the public asset route", () => {
@@ -54,8 +61,10 @@ describe("submission review action", () => {
 
 describe("submission workflow status", () => {
   it.each([
-    [{ processingState: "queued" }, "处理中"],
-    [{ processingState: "processing" }, "处理中"],
+    [{ processingState: "queued" }, "等待生成预览"],
+    [{ processingState: "processing" }, "正在生成预览"],
+    [{ processingState: "failed", failureCode: "preview_generation_failed" }, "等待重试"],
+    [{ processingState: "failed", failureCode: "preview_generation_failed", outcome: "withdrawn" }, "已撤回"],
     [{ processingState: "failed" }, "处理失败"],
     [{ processingState: "ready", safetyState: "uncertain" }, "等待审核"],
     [{ processingState: "ready", safetyState: "safe" }, "等待审核"],

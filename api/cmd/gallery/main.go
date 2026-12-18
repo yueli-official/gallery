@@ -297,14 +297,15 @@ func main() {
 }
 
 func runSubmissionProcessor(ctx context.Context, service *galleryservice.Service) {
+	const batchSize = 32
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for ctx.Err() == nil {
-		processed, err := service.ProcessQueuedSubmissions(ctx, 8)
+		processed, err := service.ProcessQueuedSubmissions(ctx, batchSize)
 		if err != nil && ctx.Err() == nil {
 			g.Log().Warning(ctx, "gallery submission processing batch failed", "error", err)
 		}
-		if processed >= 8 {
+		if err == nil && processed >= batchSize {
 			continue
 		}
 		select {

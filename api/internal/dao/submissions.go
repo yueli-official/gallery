@@ -130,7 +130,9 @@ VALUES (?::uuid, ?::uuid, ?, ?)`, newIdentifier(), value.ID, proposal.DisplayVal
 	if err != nil {
 		var postgresError *pq.Error
 		if errors.As(err, &postgresError) && postgresError.Code == "23505" {
-			return nil, galleryerr.Conflict("submission")
+			// Assignment conflicts also use 23505. Only the explicit pending
+			// asset check above confirms that this image was already submitted.
+			return nil, galleryerr.Conflict("submission_fields")
 		}
 		return nil, gerror.Wrap(err, "create gallery submission")
 	}
@@ -227,57 +229,71 @@ RETURNING id::text AS id, subject_kind, subject_id, asset_id::text AS asset_id,
 	return value, err
 }
 
-func (p *PG) FailSubmission(ctx context.Context, id, code string) error {
-	_, err := p.db.Exec(ctx, `
-UPDATE gallery_submissions
-SET processing_state = 'failed', outcome = 'failed', failure_code = ?, updated_at = NOW()
-WHERE id = ?::uuid AND outcome = 'pending'`, code, id)
-	return gerror.Wrap(err, "fail gallery submission")
-}
-
-func (p *PG) ClaimSubmissionProcessing(ctx context.Context, limit int) ([]model.Submission, error) {
-	var values []model.Submission
-	err := p.db.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		return tx.Ctx(ctx).Raw(`
+// ClaimSubmissionProcessing takes a short lease without holding locks during the
+// Asset call. Expired attempts cannot overwrite a newer result or a withdrawal.
+func (p *PG) ClaimSubmissionProcessing(ctx context.Context, limit int) ([]model.SubmissionCheck, error) {
+	var checks []model.SubmissionCheck
+	err := p.db.Ctx(ctx).Raw(`
 WITH claimed AS (
-    SELECT id
-    FROM gallery_submissions
-    WHERE outcome = 'pending'
-      AND (processing_state = 'queued' OR (processing_state = 'processing' AND updated_at < NOW() - INTERVAL '5 minutes'))
-    ORDER BY created_at, id
+    SELECT id FROM gallery_submissions
+    WHERE outcome = 'pending' AND preview_check_at <= now()
+      AND (processing_state IN ('queued','processing')
+           OR (processing_state = 'failed' AND failure_code = 'preview_generation_failed'))
+    ORDER BY preview_check_at, id
     FOR UPDATE SKIP LOCKED
     LIMIT ?
 )
-UPDATE gallery_submissions submission
-SET processing_state = 'processing', failure_code = '', updated_at = NOW()
+UPDATE gallery_submissions s
+SET processing_state = CASE WHEN s.processing_state='queued' THEN 'processing' ELSE s.processing_state END,
+    preview_check_at = now() + interval '30 seconds',
+    preview_check_attempt = preview_check_attempt + 1
 FROM claimed
-WHERE submission.id = claimed.id
-RETURNING submission.id::text AS id, submission.asset_id::text AS asset_id,
-          submission.title, submission.alt_text, submission.processing_state,
-          submission.review_state, submission.safety_state, submission.outcome,
-          submission.created_at, submission.updated_at`, limit).Scan(&values)
-	})
-	return values, gerror.Wrap(err, "claim gallery submission processing")
+WHERE s.id = claimed.id
+RETURNING s.id::text AS id, s.asset_id::text AS asset_id, s.preview_check_attempt`, limit).Scan(&checks)
+	return checks, gerror.Wrap(err, "claim gallery preview checks")
 }
 
-func (p *PG) CompleteSubmissionProcessing(ctx context.Context, id string, facts model.SubmissionAssetFacts) error {
-	result, err := p.db.Exec(ctx, `
-UPDATE gallery_submissions
-SET processing_state = 'ready', safety_state = 'uncertain', width = ?, height = ?,
-    exact_sha256 = decode(?, 'hex'), public_rendition_ready = TRUE,
-    failure_code = '', updated_at = NOW()
-WHERE id = ?::uuid AND processing_state = 'processing' AND outcome = 'pending'`, facts.Width, facts.Height, facts.ContentHash, id)
-	if err != nil {
-		return gerror.Wrap(err, "complete gallery submission processing")
+func (p *PG) ApplySubmissionPreview(ctx context.Context, check model.SubmissionCheck, status model.PreviewStatus) error {
+	const current = ` WHERE id=?::uuid AND asset_id=?::uuid AND preview_check_attempt=?
+		AND outcome='pending' AND (processing_state='processing' OR
+			(processing_state='failed' AND failure_code='preview_generation_failed'))`
+	var err error
+	switch status.State {
+	case model.PreviewReady:
+		facts := status.Facts
+		if facts.Width <= 0 || facts.Height <= 0 || len(facts.ContentHash) != 64 || !strings.HasPrefix(facts.Mime, "image/") {
+			return galleryerr.UpstreamFailed("asset.invalid_media_facts")
+		}
+		// A verified account can skip routine review, but a rendered image
+		// with unknown safety still needs a moderator before publication.
+		_, err = p.db.Exec(ctx, `UPDATE gallery_submissions
+			SET processing_state='ready', width=?, height=?,
+				safety_state=CASE WHEN safety_state='pending' THEN 'uncertain' ELSE safety_state END,
+				review_state=CASE WHEN review_state='not_required' AND safety_state IN ('pending','uncertain')
+					THEN 'pending' ELSE review_state END,
+				exact_sha256=decode(?, 'hex'), public_rendition_ready=TRUE,
+				failure_code='', updated_at=now()`+current, facts.Width, facts.Height, facts.ContentHash, check.ID, check.AssetID, check.Attempt)
+	case model.PreviewProcessing, model.PreviewFailed:
+		// Terminal rendering errors stay visible to reviewers. Only the status
+		// is polled after that, so an operator replay can release this record.
+		delay := min(int64(2)<<min(max(check.Attempt-1, 0), 3), 15)
+		code := ""
+		if status.State == model.PreviewFailed {
+			delay = 60
+			code = "preview_generation_failed"
+		}
+		_, err = p.db.Exec(ctx, `UPDATE gallery_submissions
+			SET processing_state=?, failure_code=?, preview_check_at=now() + ? * interval '1 second',
+				updated_at=CASE WHEN processing_state<>? THEN now() ELSE updated_at END`+current,
+			status.State, code, delay, status.State, check.ID, check.AssetID, check.Attempt)
+	case model.PreviewUnavailable:
+		_, err = p.db.Exec(ctx, `UPDATE gallery_submissions
+			SET processing_state='failed', outcome='failed', failure_code='asset_processing_failed', updated_at=now()`+current,
+			check.ID, check.AssetID, check.Attempt)
+	default:
+		return galleryerr.UpstreamFailed("asset.invalid_media_facts")
 	}
-	rows, err := result.RowsAffected()
-	if err != nil {
-		return gerror.Wrap(err, "read gallery submission processing result")
-	}
-	if rows == 0 {
-		return galleryerr.InvalidState("submission", "not_processing")
-	}
-	return nil
+	return gerror.Wrap(err, "apply gallery preview status")
 }
 
 func (p *PG) SubmissionAssetID(ctx context.Context, id string) (string, error) {

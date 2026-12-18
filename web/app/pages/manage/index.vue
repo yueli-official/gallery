@@ -67,7 +67,7 @@ const metricCards = computed(() => [
     label: "处理失败",
     value: formatNumber(overview.value.failedProcessing),
     icon: "i-tabler-alert-triangle",
-    to: "/manage/submissions",
+    to: "/manage/submissions?processingState=failed&reviewState=all&outcome=all",
   },
   {
     label: "待结案",

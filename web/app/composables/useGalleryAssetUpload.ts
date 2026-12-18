@@ -14,34 +14,51 @@ export type GalleryUploadStage = "prepare" | "draft" | "init" | "transfer" | "fi
 
 interface UploadDiagnostics {
   operationId: string;
+  signal: AbortSignal;
   setStage: (stage: GalleryUploadStage) => void;
 }
 
-export function useGalleryAssetUpload(draftKey = "gallery-media-editor") {
+export function useGalleryAssetUpload(draftKey = "gallery-media-editor", storage: "tab" | "memory" = "tab") {
   const { call } = useAssetApi();
   const { assetNamespace } = useSiteRuntime();
-  let draftOperationId: string | undefined;
+  let draftRequest: UploadDiagnostics | undefined;
   const draft = useAssetDraftSession(
-    (url, options) => call(url, { ...options, operationId: draftOperationId }),
+    (url, options) => call(url, { ...options, operationId: draftRequest?.operationId, signal: draftRequest?.signal }),
     draftKey,
+    { storage },
   );
+
+  async function ensureDraft(diagnostics?: UploadDiagnostics) {
+    draftRequest = diagnostics;
+    try {
+      return await draft.ensure();
+    } finally {
+      draftRequest = undefined;
+    }
+  }
 
   function put(
     url: string,
     file: File,
     headers: Record<string, string>,
     onProgress?: (value: number) => void,
+    signal?: AbortSignal,
   ) {
     return new Promise<void>((resolve, reject) => {
+      signal?.throwIfAborted();
       const request = new XMLHttpRequest();
       request.open("PUT", assetUploadURL(url));
       Object.entries(headers).forEach(([key, value]) =>
         request.setRequestHeader(key, value),
       );
       request.upload.onprogress = (event) => {
-        if (event.lengthComputable)
-          onProgress?.(Math.round((event.loaded / event.total) * 95));
+        if (event.lengthComputable && event.total > 0)
+          onProgress?.(Math.floor((event.loaded / event.total) * 100));
       };
+      const abort = () => request.abort();
+      signal?.addEventListener("abort", abort, { once: true });
+      request.onloadend = () => signal?.removeEventListener("abort", abort);
+      request.onabort = () => reject(signal?.reason);
       request.onload = async () => {
         if (request.status >= 200 && request.status < 300) {
           resolve();
@@ -96,23 +113,24 @@ export function useGalleryAssetUpload(draftKey = "gallery-media-editor") {
     }
   }
 
-  async function upload(file: File, onProgress?: (value: number) => void, diagnostics?: UploadDiagnostics) {
-    diagnostics?.setStage("prepare");
+  async function transfer(file: File, onProgress: (value: number) => void, diagnostics: UploadDiagnostics) {
+    diagnostics.setStage("prepare");
     const prepared = await prepareImage(file).catch((cause: unknown) => {
       throw new GalleryImagePreparationError("Unable to prepare the gallery image", { cause });
     });
-    return uploadPrepared(prepared, onProgress, diagnostics);
+    diagnostics.signal.throwIfAborted();
+    return transferPrepared(prepared, "submission", onProgress, diagnostics);
   }
 
   // The shared image workbench already produces normalized, metadata-free
   // WebP. Preserve its output instead of encoding it a second time.
-  async function uploadPrepared(file: File, onProgress?: (value: number) => void, diagnostics?: UploadDiagnostics) {
+  async function transferPrepared(file: File, intent: "submission" | "cover", onProgress?: (value: number) => void, diagnostics?: UploadDiagnostics) {
     diagnostics?.setStage("draft");
-    draftOperationId = diagnostics?.operationId;
-    const session = await draft.ensure().finally(() => { draftOperationId = undefined; });
+    const session = await ensureDraft(diagnostics);
     diagnostics?.setStage("init");
     const init = await call<UploadInit>("/api/v1/assets/upload-init", {
       method: "POST",
+      signal: diagnostics?.signal,
       operationId: diagnostics?.operationId,
       body: {
         filename: file.name,
@@ -132,20 +150,26 @@ export function useGalleryAssetUpload(draftKey = "gallery-media-editor") {
     if (diagnostics && assetUploadURL(init.uploadUrl).startsWith("/asset-api/")) {
       headers[operationHeader] = diagnostics.operationId;
     }
-    await put(init.uploadUrl, file, headers, onProgress);
-    onProgress?.(98);
-    diagnostics?.setStage("finalize");
-    const finalized = await call<{ asset: GalleryUploadedAsset }>(
-      "/api/v1/assets/finalize",
-      {
-        method: "POST",
-        operationId: diagnostics?.operationId,
-        body: { uploadToken: init.uploadToken,draftSessionId:session.id },
-      },
-    );
-    onProgress?.(100);
-    return finalized.asset;
+    await put(init.uploadUrl, file, headers, onProgress, diagnostics?.signal);
+    return async () => {
+      diagnostics?.setStage("finalize");
+      const finalized = await call<{ asset: GalleryUploadedAsset }>(
+        "/api/v1/assets/finalize",
+        {
+          method: "POST",
+          signal: diagnostics?.signal,
+          operationId: diagnostics?.operationId,
+          body: { uploadToken: init.uploadToken, draftSessionId: session.id, deferPreviews: intent === "submission" },
+        },
+      );
+      return finalized.asset;
+    };
   }
 
-  return { upload, uploadPrepared,draft };
+  async function uploadPrepared(file: File, onProgress?: (value: number) => void) {
+    const finalize = await transferPrepared(file, "cover", onProgress);
+    return finalize();
+  }
+
+  return { transfer, uploadPrepared, ensureDraft, draft };
 }

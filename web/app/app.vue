@@ -2,6 +2,7 @@
 
 const { brand } = useSiteRuntime();
 const hydrated = useClientHydrated();
+provideGallerySubmissionQueue();
 
 useHead({
   htmlAttrs: { lang: "zh-CN" },

@@ -16,6 +16,7 @@ const route = useRoute();
 const router = useRouter();
 const hydrated = useClientHydrated();
 const { call } = useGalleryApi();
+const { running, counts, queue } = useGallerySubmissionQueue();
 const toast = createGalleryNotifier(useToast());
 const page = computed(() => Math.max(1, Number(route.query.page) || 1));
 const outcome = computed(() => String(route.query.outcome || ""));
@@ -47,6 +48,28 @@ const { data, error, pending, refresh } = await useAsyncData(
   },
 );
 const withdrawing = ref("");
+watch(running, active => {
+  if (!active && counts.value.completed) void refresh();
+});
+// Only refresh a visible page that contains work in progress. Keep its rows
+// mounted while checking so filters and withdrawal buttons do not jump.
+const awaitingPreviews = computed(() => data.value.items.filter(item =>
+  item.outcome === "pending" && (["queued", "processing"].includes(item.processingState) ||
+    item.failureCode === "preview_generation_failed"),
+));
+if (import.meta.client) {
+  const visible = ref(!document.hidden);
+  const onVisibility = () => { visible.value = !document.hidden; };
+  onMounted(() => document.addEventListener("visibilitychange", onVisibility));
+  onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisibility));
+  watchEffect((onCleanup) => {
+    const items = awaitingPreviews.value;
+    if (!visible.value || pending.value || error.value || withdrawing.value || !items.length) return;
+    const delay = items.some(item => item.processingState !== "failed") ? 5000 : 60000;
+    const timer = window.setTimeout(() => void refresh({ dedupe: "defer" }), delay);
+    onCleanup(() => window.clearTimeout(timer));
+  });
+}
 const outcomeItems = [
   { label: "全部结果", value: "all" },
   { label: "进行中", value: "pending" },
@@ -82,6 +105,7 @@ const entries = computed(() => data.value.items.map((submission) => {
   const status = duplicate ? "重复" : failed ? "处理失败" : submissionStatus(submission);
   const color = duplicate ? "neutral" : failed ? "error" : submissionStatusColor(submission);
   const explanation = status === "审核未通过" ? submission.reviewNote.trim()
+    : status === "等待重试" ? "预览生成失败。图片已保存，无需重新投稿。"
     : status === "处理失败" ? (failureDetails[submission.failureCode] ?? "请重新投稿。")
     : "";
   return { submission, status, color, explanation };
@@ -135,7 +159,8 @@ useSeoMeta({ title: "我的投稿", robots: "noindex,nofollow" });
   <GalleryPublicPage class="submissions-page">
     <GalleryArchiveHero title="我的投稿">
       <template #actions>
-        <UButton to="/submit" icon="i-tabler-library-plus" label="批量投稿" />
+        <GallerySubmissionStatus v-if="queue.length" inline />
+        <UButton v-else to="/submit" icon="i-tabler-library-plus" label="批量投稿" />
       </template>
     </GalleryArchiveHero>
 
@@ -195,7 +220,7 @@ useSeoMeta({ title: "我的投稿", robots: "noindex,nofollow" });
       </div>
     </section>
 
-    <div v-if="!hydrated || pending" class="space-y-3">
+    <div v-if="!hydrated || (pending && !data.items.length)" class="space-y-3">
       <USkeleton v-for="index in 6" :key="index" class="h-32 rounded-lg" />
     </div>
     <UAlert
@@ -212,7 +237,7 @@ useSeoMeta({ title: "我的投稿", robots: "noindex,nofollow" });
       <article
         v-for="{ submission, status, color, explanation } in entries"
         :key="submission.id"
-        class="grid gap-4 border-b border-default py-5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-default py-5 last:border-b-0"
       >
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
@@ -228,11 +253,11 @@ useSeoMeta({ title: "我的投稿", robots: "noindex,nofollow" });
           <p v-if="submission.createdAt" class="mt-3 text-xs text-dimmed">
             提交于 {{ new Date(submission.createdAt).toLocaleString("zh-CN") }}
           </p>
-        </div>
-        <div class="flex flex-wrap items-start gap-x-3 gap-y-2 sm:max-w-sm sm:justify-end">
-          <p v-if="explanation" class="min-w-0 break-words text-sm leading-7 text-error">
+          <p v-if="explanation" class="mt-2 break-words text-sm leading-6" :class="color === 'error' ? 'text-error' : 'text-muted'">
             {{ explanation }}
           </p>
+        </div>
+        <div class="flex flex-col items-end gap-2 sm:flex-row sm:gap-3">
           <UButton
             v-if="submission.imageId"
             :to="`/images/${submission.imagePublicId}`"
@@ -315,7 +340,6 @@ useSeoMeta({ title: "我的投稿", robots: "noindex,nofollow" });
 
 .submissions-page .submissions-list {
   border: 0;
-  border-top: 1px solid var(--gallery-line);
   background: transparent;
 }
 

@@ -3,15 +3,14 @@ package assetclient
 import (
 	"bytes"
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/yueli-official/asset/referencesync"
 	"net/http"
 	"net/url"
 	"strings"
 
+	"github.com/yueli-official/asset/referencesync"
 	foundationhttpclient "github.com/yueli-official/foundation/go/httpclient"
 	"github.com/yueli-official/foundation/go/oauthclient"
 	"github.com/yueli-official/gallery/api/internal/galleryerr"
@@ -102,25 +101,21 @@ func (c *HTTP) PrepareSubmission(ctx context.Context, assetID string) (Submissio
 		URL         string `json:"url"`
 		ContentHash string `json:"contentHash"`
 		Mime        string `json:"mime"`
-		Width       *int   `json:"width"`
-		Height      *int   `json:"height"`
+		Width       int    `json:"width"`
+		Height      int    `json:"height"`
 	}](response, foundationhttpclient.Limits{})
 	if decodeErr != nil {
 		return SubmissionAssetFacts{}, galleryerr.UpstreamFailed(remoteCode(decodeErr))
 	}
-	_, hashErr := hex.DecodeString(facts.ContentHash)
+	image, valid := imageFacts(facts.ContentHash, facts.Mime, facts.Width, facts.Height)
 	previewURL, previewURLErr := url.Parse(strings.TrimSpace(facts.URL))
-	if previewURLErr != nil || previewURL.Host == "" ||
+	if !valid || previewURLErr != nil || previewURL.Host == "" ||
 		(previewURL.Scheme != "http" && previewURL.Scheme != "https") ||
-		previewURL.User != nil || len(facts.ContentHash) != 64 || hashErr != nil ||
-		!strings.HasPrefix(facts.Mime, "image/") || facts.Width == nil ||
-		facts.Height == nil || *facts.Width <= 0 || *facts.Height <= 0 {
+		previewURL.User != nil {
 		return SubmissionAssetFacts{}, galleryerr.UpstreamFailed("asset.invalid_media_facts")
 	}
-	return SubmissionAssetFacts{
-		PreviewURL: previewURL.String(), ContentHash: strings.ToLower(facts.ContentHash), Mime: facts.Mime,
-		Width: *facts.Width, Height: *facts.Height,
-	}, nil
+	image.PreviewURL = previewURL.String()
+	return image, nil
 }
 
 func (c *HTTP) SignOriginal(ctx context.Context, assetID string) (*model.ImageDownload, error) {

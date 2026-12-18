@@ -41,7 +41,6 @@ type Store interface {
 	CreateSubmission(context.Context, model.Subject, model.SubmissionInput, string, int) (*model.Submission, error)
 	MySubmissions(context.Context, model.Subject, model.MySubmissionQuery) ([]model.Submission, int, error)
 	WithdrawSubmission(context.Context, model.Subject, string) (*model.Submission, error)
-	FailSubmission(context.Context, string, string) error
 	FavoritesDetail(context.Context, string, int, int, string) (*model.CollectionDetail, error)
 	CreateCase(context.Context, model.Subject, string, model.CaseInput) (*model.Case, error)
 	Case(context.Context, string) (*model.Case, error)
@@ -97,13 +96,14 @@ type AssetReferencePort interface {
 	RegisterSubmission(context.Context, string, string, string, string) error
 	UnregisterSubmission(context.Context, string, string, string) error
 	PrepareSubmission(context.Context, string) (model.SubmissionAssetFacts, error)
+	PreviewStatuses(context.Context, []string) (map[string]model.PreviewStatus, error)
 	PublishImage(context.Context, string, string, string, string) error
 	UnpublishImage(context.Context, string, string) error
 }
 
 type SubmissionProcessingStore interface {
-	ClaimSubmissionProcessing(context.Context, int) ([]model.Submission, error)
-	CompleteSubmissionProcessing(context.Context, string, model.SubmissionAssetFacts) error
+	ClaimSubmissionProcessing(context.Context, int) ([]model.SubmissionCheck, error)
+	ApplySubmissionPreview(context.Context, model.SubmissionCheck, model.PreviewStatus) error
 	SubmissionAssetID(context.Context, string) (string, error)
 }
 

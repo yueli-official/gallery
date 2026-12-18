@@ -1,5 +1,5 @@
 import { AssetDraftSessionResetRequired } from "@yueli/asset-nuxt/references";
-import type { PublishedSolution, SolutionSelector, SolutionSnapshot } from "@yueli/http-runtime";
+import { getApiFailure, type PublishedSolution, type SolutionSelector, type SolutionSnapshot } from "@yueli/http-runtime";
 import { galleryFailureFeedback } from "./galleryFailure";
 import { GalleryImagePreparationError } from "./galleryUpload";
 
@@ -28,8 +28,21 @@ export function gallerySubmissionFailure(
     ? "图片上传或处理未完成，请稍后重试。"
     : "投稿未完成，请稍后重试。";
   const feedback = galleryFailureFeedback(reason, fallback, undefined, guidance);
-  if (stage === "submission" && feedback.technical.code === "gallery.conflict") {
-    return { kind: "already-submitted", message: "这张图片已经投稿，无需重复提交。" };
+  const failure = getApiFailure(reason);
+  if (stage === "submission" && failure?.kind === "remote" && failure.code === "gallery.conflict") {
+    if (failure.params.resource === "submission") {
+      return { kind: "already-submitted", message: "这张图片已经投稿，无需重复提交。" };
+    }
+    return {
+      kind: "retryable",
+      message: failure.params.resource === "classification_revision"
+        ? "分类刚刚更新，这次投稿未保存。"
+        : "未能确认投稿结果。",
+      recovery: failure.params.resource === "classification_revision"
+        ? "请核对分类后重试，无需重新上传。"
+        : "请先查看我的投稿，确认没有这张图片后再重试。",
+      technical: feedback.technical,
+    };
   }
   return {
     kind: "retryable",

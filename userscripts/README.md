@@ -10,9 +10,9 @@
 4. 把鼠标移到图片上，点“发布”。确认预览、标题、分类、标签及来源页面，再点弹窗底部“发布”；任务加入后台队列后弹窗自动关闭，可以继续浏览或选择下一张；成功时点击系统通知打开对应图片。
 5. 勾选“记住本次分类”后，下一张图片沿用分类和 Facet 选择；每次仍从 Gallery 读取可用分类及约束。
 
-## 后台任务与通知（1.4.0）
+## 后台任务与通知
 
-确认“发布”后，弹窗自动关闭，右下角显示“发布任务”。每张图单独保存当时的标题、分类、标签、来源和令牌；同一页面的任务依次执行，后续打开或关闭弹窗、编辑下一张图片不会改变已有任务。勾选“记住本次分类”时，在任务入队后立即记住，下一张可直接沿用。任务不自动弹出面板或抢占窗口焦点。
+确认“发布”后，弹窗自动关闭，右下角显示“发布任务”。每张图单独保存当时的标题、分类、标签、来源和令牌。图片逐张上传，上一张等待预览和审核时，下一张就能上传。自动审核按投稿保存顺序执行，完成前请保持来源页面打开。勾选“记住本次分类”后，下一张可直接沿用。任务不自动弹出面板或抢占窗口焦点。
 
 成功或重复图片结果会发送系统通知，点击打开该图片的 8 位地址。失败通知会显示原因，点击可在来源页查看任务；也可点右下角按钮或油猴菜单“Gallery 发布任务”。任务面板保留技术详情、我的投稿链接及可用的“重试／继续发布”。审核权限不足时可在任务中打开令牌设置，保存后手动继续；复用已经上传的资源和同一投稿。失败任务不阻止其他排队任务。
 
@@ -78,10 +78,12 @@ PAT 只发送到固定 `https://gallery.yuelili.com/api/v1/*` 与 `https://asset
 - 匿名下载所选图片、验证格式/动画并转换。
 - Asset `POST /api/v1/asset-references/drafts` 创建临时上传草稿。
 - Asset `POST /api/v1/assets/upload-init`，使用 `siteKey=gallery`、`profileKey/category=gallery-submission`、`visibility=private` 和预处理 WebP。
-- PUT 二进制，再 Asset `POST /api/v1/assets/finalize`，带 `uploadToken` 与 `draftSessionId`。
+- PUT 二进制，再调用 Asset `POST /api/v1/assets/finalize`，带 `uploadToken`、`draftSessionId` 和 `deferPreviews: true`。
 - Gallery `POST /api/v1/gallery/submissions`，带正式 `assetId`、标题、说明、来源、分类、Facet 和标签。
 - 每两秒从 `GET /api/v1/gallery/me/submissions?page=1&size=100` 读取当前已知投稿，最多 60 轮（通常约两分钟，后台标签节流可能延长）；按正式审核合同，`ready` 且安全状态为 `safe` 或 `uncertain` 后调用 `POST /api/v1/gallery/admin/submissions/{id}/review`，`decision=approve`。是否准许发布仍由服务端判断；处理失败、安全阻断不会发起审核。
 - 只有服务端确认同一投稿 `published` 或 `duplicate` 才显示成功并提供公开图片链接。
+
+Gallery 确认投稿后，关闭来源页不会打断服务器生成预览。要让脚本接着自动审核并通知，仍需保持来源页打开。若预览重试耗尽，请管理员在“资源管理”中重试该图的预览任务，恢复后点“继续发布”，不用重新传图。
 
 准确合同见[开发者令牌指南](../docs/developer-tokens.md)、[开发者 API 目录](../docs/developer-api/index.md)与 Asset [对象引用和临时草稿](../../asset/docs/object-reference-lifecycle.md)。网络能力以 [Tampermonkey GM_xmlhttpRequest 文档](https://www.tampermonkey.net/documentation.php?q=GM_xmlhttpRequest)为准；脚本独立计时中止请求，避免 Chromium 的 fetch 模式忽略原生 timeout。
 

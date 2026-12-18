@@ -2,7 +2,9 @@ package gallery
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"time"
 
 	"github.com/yueli-official/foundation/go/abuse"
 	"github.com/yueli-official/gallery/api/internal/galleryabuse"
@@ -58,20 +60,32 @@ func (s *Service) ProcessQueuedSubmissions(ctx context.Context, limit int) (int,
 	}
 	limit = bounded(limit, 1, 32, 8)
 	claimed, err := store.ClaimSubmissionProcessing(ctx, limit)
+	if err != nil || len(claimed) == 0 {
+		return 0, err
+	}
+	ids := make([]string, 0, len(claimed))
+	seen := make(map[string]bool, len(claimed))
+	for _, check := range claimed {
+		if !seen[check.AssetID] {
+			ids = append(ids, check.AssetID)
+			seen[check.AssetID] = true
+		}
+	}
+	// The claim expires even if Asset is unreachable or this process stops.
+	// A network failure is not a failed submission.
+	lookup, cancel := context.WithTimeout(ctx, 10*time.Second)
+	statuses, err := s.assets.PreviewStatuses(lookup, ids)
+	cancel()
 	if err != nil {
 		return 0, err
 	}
-	for _, submission := range claimed {
-		facts, prepareErr := s.assets.PrepareSubmission(ctx, submission.AssetID)
-		if prepareErr != nil {
-			_ = s.store.FailSubmission(ctx, submission.ID, "asset_processing_failed")
-			continue
-		}
-		if err := store.CompleteSubmissionProcessing(ctx, submission.ID, facts); err != nil {
-			return len(claimed), err
+	var applyErr error
+	for _, check := range claimed {
+		if err := store.ApplySubmissionPreview(ctx, check, statuses[check.AssetID]); err != nil {
+			applyErr = errors.Join(applyErr, err)
 		}
 	}
-	return len(claimed), nil
+	return len(claimed), applyErr
 }
 
 // ReconcilePublishedImages backfills the Asset publication reference for

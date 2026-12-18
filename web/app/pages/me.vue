@@ -2,6 +2,7 @@
 useSeoMeta({ title: "我的" });
 const { loggedIn } = useAuth();
 const colorMode = useColorMode();
+const hydrated = useClientHydrated();
 const appearanceOptions = [
   { label: "跟随系统", value: "system" },
   { label: "浅色", value: "light" },
@@ -25,7 +26,8 @@ const actions = computed(() => [
       :site-name="site?.name || '月离图库'" :can-manage="isAdministrator" :context-actions="actions"
     />
     <UFormField v-if="!loggedIn" label="外观" class="rounded-xl border border-default bg-default p-4">
-      <USelect v-model="colorMode.preference" :items="appearanceOptions" class="w-full" />
+      <USelect v-if="hydrated" v-model="colorMode.preference" :items="appearanceOptions" class="w-full" />
+      <div v-else aria-hidden="true" class="h-8" />
     </UFormField>
   </div>
 </template>

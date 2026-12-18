@@ -29,7 +29,7 @@ type guestClaimTestStore struct {
 
 type submissionProcessingTestStore struct {
 	*fakeStore
-	claimed       []model.Submission
+	claimed       []model.SubmissionCheck
 	completedID   string
 	completedFact model.SubmissionAssetFacts
 	assetID       string
@@ -54,13 +54,15 @@ func (store *publicationReconciliationStore) PublishedImageCandidates(_ context.
 	return append([]model.ImagePublicationCandidate(nil), store.candidates[start:end]...), nil
 }
 
-func (store *submissionProcessingTestStore) ClaimSubmissionProcessing(context.Context, int) ([]model.Submission, error) {
-	return append([]model.Submission(nil), store.claimed...), nil
+func (store *submissionProcessingTestStore) ClaimSubmissionProcessing(context.Context, int) ([]model.SubmissionCheck, error) {
+	return append([]model.SubmissionCheck(nil), store.claimed...), nil
 }
 
-func (store *submissionProcessingTestStore) CompleteSubmissionProcessing(_ context.Context, id string, facts model.SubmissionAssetFacts) error {
-	store.completedID = id
-	store.completedFact = facts
+func (store *submissionProcessingTestStore) ApplySubmissionPreview(_ context.Context, check model.SubmissionCheck, status model.PreviewStatus) error {
+	if status.State == model.PreviewReady {
+		store.completedID = check.ID
+		store.completedFact = status.Facts
+	}
 	return nil
 }
 
@@ -81,6 +83,11 @@ func (*submissionProcessingAssetPort) RegisterSubmission(context.Context, string
 
 func (*submissionProcessingAssetPort) UnregisterSubmission(context.Context, string, string, string) error {
 	return nil
+}
+
+func (port *submissionProcessingAssetPort) PreviewStatuses(_ context.Context, ids []string) (map[string]model.PreviewStatus, error) {
+	port.preparedAssetID = ids[0]
+	return map[string]model.PreviewStatus{ids[0]: {State: model.PreviewReady, Facts: port.facts}}, nil
 }
 
 func (port *submissionProcessingAssetPort) PrepareSubmission(_ context.Context, assetID string) (model.SubmissionAssetFacts, error) {
@@ -109,7 +116,7 @@ func TestProcessQueuedSubmissionPersistsAssetFactsForReviewAndDedup(t *testing.T
 		PreviewURL: "http://asset.test/api/v1/assets/blob/signed", ContentHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		Mime: "image/png", Width: 1600, Height: 900,
 	}
-	store := &submissionProcessingTestStore{fakeStore: &fakeStore{}, claimed: []model.Submission{{ID: "submission-1", AssetID: "asset-1"}}}
+	store := &submissionProcessingTestStore{fakeStore: &fakeStore{}, claimed: []model.SubmissionCheck{{ID: "submission-1", AssetID: "asset-1"}}}
 	assets := &submissionProcessingAssetPort{facts: facts}
 	service := New(store)
 	service.SetAssetReferencePort(assets)
@@ -335,7 +342,6 @@ func (f *fakeStore) MySubmissions(_ context.Context, _ model.Subject, query mode
 func (f *fakeStore) WithdrawSubmission(context.Context, model.Subject, string) (*model.Submission, error) {
 	return f.submission, nil
 }
-func (f *fakeStore) FailSubmission(context.Context, string, string) error { return nil }
 func (f *fakeStore) FavoritesDetail(context.Context, string, int, int, string) (*model.CollectionDetail, error) {
 	return f.collectionDetail, nil
 }

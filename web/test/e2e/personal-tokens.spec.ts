@@ -174,6 +174,14 @@ test("developer token catalog, media upload, Gallery ownership, and revocation",
       "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAWElEQVR4nO3PQQ0AIBDAsAP/nuGNAvZoFSzZOjNnyNi1dwfgUQCeBeBZAB4F4FkAHgXgWQAeBeBZAB4F4FkAHgXgWQAeBeBZAB4F4FkAHgXgWQAeBeBZAB4F4FkAHgXgWQAeBeBZAB4F4FkA3gCJYQJ/r4tQWAAAAABJRU5ErkJggg==",
       "base64",
     );
+    const draft = await json(
+      assetClient,
+      "POST",
+      "/api/v1/asset-references/drafts",
+      200,
+      {},
+    );
+    expect(draft.id).toBeTruthy();
     const upload = await json(
       assetClient,
       "POST",
@@ -200,7 +208,11 @@ test("developer token catalog, media upload, Gallery ownership, and revocation",
       "POST",
       "/api/v1/assets/finalize",
       201,
-      { uploadToken: upload.uploadToken },
+      {
+        uploadToken: upload.uploadToken,
+        draftSessionId: draft.id,
+        deferPreviews: true,
+      },
     );
 
     const options = await json(

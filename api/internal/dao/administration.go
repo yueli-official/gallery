@@ -14,7 +14,7 @@ import (
 func (p *PG) AdminOverview(ctx context.Context, days int) (*model.AdminOverview, error) {
 	const query = `
 SELECT
-    (SELECT COUNT(*) FROM gallery_submissions WHERE review_state = 'pending' AND outcome = 'pending')::int AS pending_submissions,
+    (SELECT COUNT(*) FROM gallery_submissions WHERE processing_state = 'ready' AND review_state = 'pending' AND outcome = 'pending')::int AS pending_submissions,
     (SELECT COUNT(*) FROM gallery_cases WHERE status IN ('open', 'reviewing'))::int AS open_cases,
     (SELECT COUNT(*) FROM gallery_images i WHERE ` + eligibleImage + `)::int AS published_images,
     (SELECT COUNT(*) FROM gallery_submissions WHERE processing_state = 'failed')::int AS failed_processing`

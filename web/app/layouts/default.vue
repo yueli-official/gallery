@@ -28,6 +28,7 @@ useHead({ bodyAttrs: { class: "gallery-public-active" } });
     <GalleryHeader v-if="!viewing" @open-navigation="drawerOpen = true" />
     <main id="public-main" :class="{ viewing, catalog: route.path === '/' || route.path === '/images' }" tabindex="-1"><slot /></main>
     <MobileBottomNav v-if="!viewing" :items="mobileNavigation" label="移动主导航" />
+    <GallerySubmissionStatus v-if="!viewing && route.name !== 'submit' && route.name !== 'submissions'" />
     <USlideover v-model:open="drawerOpen" side="left" title="图库导航" :ui="{ content: 'max-w-72', body: 'p-0' }">
       <template #body><GalleryPublicSidebar @navigate="drawerOpen = false" /></template>
     </USlideover>

@@ -39,11 +39,18 @@ describe("Gallery submission failure", () => {
   });
   it("treats an explicit duplicate as already submitted and leaves uncertain requests retryable", () => {
     expect(
-      gallerySubmissionFailure(remoteFailure("gallery.conflict", 409)),
+      gallerySubmissionFailure(remoteFailure("gallery.conflict", 409, { params: { resource: "submission" } })),
     ).toEqual({
       kind: "already-submitted",
       message: "这张图片已经投稿，无需重复提交。",
     });
+    for (const resource of ["classification_revision", "submission_fields", ""]) {
+      const reason = remoteFailure("gallery.conflict", 409, { params: { resource } });
+      expect(gallerySubmissionFailure(reason)).toMatchObject({
+        kind: "retryable",
+        technical: { code: "gallery.conflict", traceId: "test-trace" },
+      });
+    }
     expect(gallerySubmissionFailure(network)).toEqual({
       kind: "retryable",
       message: expect.stringMatching(/检查网络.*核对操作结果/),

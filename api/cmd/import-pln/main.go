@@ -133,7 +133,7 @@ func rebind(ctx context.Context, db *sql.DB, module *referencesync.Module, s *ga
 		if input.OldAssetID == "" || input.OldAssetID == input.AssetID {
 			return errors.New("explicit distinct previous asset is required")
 		}
-		facts, err := assets.PrepareSubmission(ctx, input.AssetID)
+		facts, err := assets.ReadyImage(ctx, input.AssetID)
 		if err != nil {
 			return err
 		}
@@ -421,7 +421,7 @@ func submit(ctx context.Context, db *sql.DB, s *galleryservice.Service, path str
 		err = db.QueryRowContext(ctx, `SELECT id::text FROM gallery_submissions WHERE subject_kind='operator' AND subject_id=$1 AND asset_id=$2::uuid ORDER BY created_at LIMIT 1`, operator, input.AssetID).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			callCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-			facts, factsErr := assets.PrepareSubmission(callCtx, input.AssetID)
+			facts, factsErr := assets.ReadyImage(callCtx, input.AssetID)
 			cancel()
 			if factsErr != nil {
 				return fmt.Errorf("PLN %d media validation: %w", input.SourceID, factsErr)

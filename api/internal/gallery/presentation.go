@@ -99,16 +99,20 @@ func (s *Service) validateClassificationVisual(ctx context.Context, value *model
 		if s.assets == nil || s.media == nil {
 			return galleryerr.NotInitialized("asset")
 		}
-		// The Asset authorization boundary checks the caller's namespace/profile.
-		if _, err := s.media.AuthorizeMedia(ctx, []string{value.AssetID}); err != nil {
-			return err
-		}
-		facts, err := s.assets.PrepareSubmission(ctx, value.AssetID)
+		previews, err := s.assets.PreviewStatuses(ctx, []string{value.AssetID})
 		if err != nil {
 			return err
 		}
+		preview := previews[value.AssetID]
+		if preview.State != model.PreviewReady {
+			return galleryerr.Validation("visual/assetId", "cover preview is not ready")
+		}
+		facts := preview.Facts
 		if value.ImageID == "" && (facts.Width != 512 || facts.Height != 512 || facts.Mime != "image/webp") {
 			return galleryerr.Validation("visual/assetId", "cover must be 512 × 512 pixels in WebP format")
+		}
+		if _, err := s.media.AuthorizeMedia(ctx, []string{value.AssetID}); err != nil {
+			return err
 		}
 	}
 	if value.Mode == "image" && value.AssetID == "" && value.ImageID == "" {

@@ -3,12 +3,21 @@ import { expect, test } from "@playwright/test";
 import { productSites } from "./contracts";
 import { registerProductSuite } from "./product-suite";
 import { loginE2E, settleNuxt } from "./runtime";
+import { checkSubmissionPreviews, checkSubmissionQueue } from "./submission-queue";
 
 registerProductSuite("gallery");
 
 const suite = process.env.GALLERY_E2E_SUITE?.trim() || "all";
 if (suite === "all" || suite === "journeys") {
   for (const site of productSites("gallery")) {
+    test(`${site.slug} 手机投稿可切页并按原顺序提交，失败后只重试未保存的记录`, async ({ page }) => {
+      await checkSubmissionQueue(page, site.url);
+    });
+
+    test(`${site.slug} 投稿记录自动更新预览状态，刷新期间仍可撤回`, async ({ page }) => {
+      await checkSubmissionPreviews(page, site.url);
+    });
+
     test(`${site.slug} 新访客可以查看空投稿记录`, async ({ browser }) => {
       const context = await browser.newContext();
       const page = await context.newPage();

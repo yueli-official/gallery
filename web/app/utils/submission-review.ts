@@ -14,14 +14,20 @@ export function submissionReviewAction(
   if (item.processingState === "queued")
     return {
       canApprove: false,
-      label: "等待媒体处理",
-      reason: "媒体正在排队；处理完成后这里会自动变为可批准。",
+      label: "等待生成预览",
+      reason: "预览生成后才能通过审核。",
     };
   if (item.processingState === "processing")
     return {
       canApprove: false,
-      label: "正在检查媒体",
-      reason: "正在读取尺寸、内容指纹并生成审核缩略图。",
+      label: "正在生成预览",
+      reason: "预览生成后才能通过审核。",
+    };
+  if (item.failureCode === "preview_generation_failed")
+    return {
+      canApprove: false,
+      label: "预览生成失败",
+      reason: "请到资源管理重试预览图。",
     };
   if (item.processingState === "failed")
     return {
@@ -59,7 +65,10 @@ export function submissionStatus(item: GallerySubmission): string {
   if (item.outcome === "withdrawn") return "已撤回";
   if (item.outcome === "rejected" || item.reviewState === "rejected") return "审核未通过";
   if (["published", "duplicate"].includes(item.outcome) || item.reviewState === "approved") return "审核通过";
+  if (item.outcome === "pending" && item.failureCode === "preview_generation_failed") return "等待重试";
   if (item.outcome === "failed" || item.processingState === "failed" || item.safetyState === "unavailable") return "处理失败";
+  if (item.processingState === "queued") return "等待生成预览";
+  if (item.processingState === "processing") return "正在生成预览";
   if (item.processingState !== "ready" || item.safetyState === "pending") return "处理中";
   if (item.safetyState === "blocked") return "审核未通过";
   return "等待审核";

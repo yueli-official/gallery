@@ -40,6 +40,8 @@ $headers = @{
   'X-Yueli-Token-Site' = 'gallery-main-web'
 }
 $file = Get-Item ./picture.webp
+$draft = Invoke-RestMethod "$asset/api/v1/asset-references/drafts" -Method Post -Headers $headers `
+  -ContentType 'application/json' -Body '{}'
 
 $initBody = @{
   filename = $file.Name
@@ -58,7 +60,11 @@ $uploadHeaders = @{}
 $init.uploadHeaders.psobject.Properties | ForEach-Object { $uploadHeaders[$_.Name] = [string]$_.Value }
 Invoke-WebRequest $init.uploadUrl -Method Put -Headers $uploadHeaders -InFile $file.FullName | Out-Null
 $finalized = Invoke-RestMethod "$asset/api/v1/assets/finalize" -Method Post -Headers $headers `
-  -ContentType 'application/json' -Body (@{ uploadToken = $init.uploadToken } | ConvertTo-Json)
+  -ContentType 'application/json' -Body (@{
+    uploadToken = $init.uploadToken
+    draftSessionId = $draft.id
+    deferPreviews = $true
+  } | ConvertTo-Json)
 
 # 先读取 submission-options，并按返回的分类约束填写分类与 Facet。
 $options = Invoke-RestMethod "$gallery/api/v1/gallery/submission-options" -Headers $headers
@@ -78,7 +84,14 @@ $created = Invoke-RestMethod "$gallery/api/v1/gallery/submissions" -Method Post 
   -Headers $headers -ContentType 'application/json' -Body $submissionBody
 ```
 
-Asset 只接受带 `X-Yueli-Token-Site: gallery-main-web` 的本站 PAT，并在线回查 Gallery 的媒体授权端点；最终只授予 `asset.profile.gallery-submission.upload`。上传成功不等于公开，Gallery 仍执行处理和审核流程。
+Asset 只接受带 `X-Yueli-Token-Site: gallery-main-web` 的本站 PAT，并在线回查 Gallery 的媒体授权端点，最终只授予 `asset.profile.gallery-submission.upload`。
+
+图片保存后立即使用返回的 `asset.id` 创建投稿。收到 Gallery 的投稿记录后即可关闭页面，预览在服务端生成。需要查看进度时使用下方“我的投稿”接口，无需申请 Asset 的签名权限。
+
+- `processingState` 为 `queued` 或 `processing` 时等待后台处理，避免重复上传。
+- `outcome=pending` 且 `failureCode=preview_generation_failed` 表示原图仍在，联系管理员重试预览任务。任务恢复后同一条投稿继续处理。
+- `processingState=ready` 代表预览就绪。安全性还需确认时，即使账号已验证，投稿也会进入人工审核。公开结果以 `outcome` 为准。
+- 创建投稿遇到 `gallery.conflict` 时，只有 `params.resource=submission` 表示同一张图片已有待处理投稿。分类变更或字段冲突时，核对分类和标签后用原 `asset.id` 重试。
 
 常用入口：
 

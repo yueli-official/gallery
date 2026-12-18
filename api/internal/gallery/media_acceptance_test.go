@@ -26,6 +26,34 @@ func (p *mediaAcceptancePort) AuthorizeMedia(_ context.Context, ids []string) (m
 	return result, nil
 }
 
+type coverAssetPort struct {
+	AssetReferencePort
+	status model.PreviewStatus
+}
+
+func (c *coverAssetPort) PreviewStatuses(_ context.Context, ids []string) (map[string]model.PreviewStatus, error) {
+	return map[string]model.PreviewStatus{ids[0]: c.status}, nil
+}
+
+func TestCoverMustBeReadyBeforeMediaAuthorization(t *testing.T) {
+	assets := &coverAssetPort{status: model.PreviewStatus{Facts: model.SubmissionAssetFacts{Mime: "image/webp", Width: 512, Height: 512}}}
+	auth := &mediaAcceptancePort{}
+	service := New(&fakeStore{})
+	service.SetMediaAuthorizationPort(auth)
+	service.SetAssetReferencePort(assets)
+	cover := &model.ClassificationPresentation{Mode: "image", Icon: "photo", AssetID: testCategoryID}
+	for _, state := range []string{model.PreviewProcessing, model.PreviewFailed, model.PreviewUnavailable} {
+		assets.status.State = state
+		if err := service.validateClassificationVisual(t.Context(), cover); err == nil || len(auth.calls) != 0 {
+			t.Fatalf("accepted %s cover: %v", state, err)
+		}
+	}
+	assets.status.State = model.PreviewReady
+	if err := service.validateClassificationVisual(t.Context(), cover); err != nil || len(auth.calls) != 1 {
+		t.Fatalf("ready cover: %v", err)
+	}
+}
+
 // The product service must project authorizations through its detail, related
 // and favorites flows, and fail the entire response when authorization fails.
 func TestSignedMediaAcrossProductResponses(t *testing.T) {

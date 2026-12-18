@@ -20,6 +20,7 @@ const maxResponseBytes = int64(1 << 20)
 var requiredAssetPaths = []string{
 	"/api/v1/asset-references",
 	"/api/v1/assets/finalize",
+	"/api/v1/assets/preview-status",
 	"/api/v1/assets/upload-init",
 	"/api/v1/assets/{id}/publications",
 	"/api/v1/assets/{id}/sign",

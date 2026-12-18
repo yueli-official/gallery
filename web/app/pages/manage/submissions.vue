@@ -464,6 +464,8 @@ const submissionLabel = (item: GallerySubmission) => item.title;
 
 function decisionSummary(item: GallerySubmission) {
   if (item.reviewNote) return item.reviewNote;
+  if (item.outcome === "withdrawn") return "投稿人已撤回";
+  if (item.failureCode === "preview_generation_failed") return submissionReviewAction(item).reason;
   if (item.failureCode === "derive_failed") return "公开图片生成失败";
   if (item.failureCode || item.processingState === "failed") return "图片处理失败，请重新投稿";
   if (item.outcome === "duplicate") return "重复内容已收录到现有图片";
@@ -610,7 +612,7 @@ function formatDateTime(value?: string) {
                       "
                       class="size-3.5 shrink-0"
                     />
-                    <span class="truncate">{{ decisionSummary(item) }}</span>
+                    <span :class="item.failureCode === 'preview_generation_failed' ? 'min-w-0 break-words' : 'truncate'">{{ decisionSummary(item) }}</span>
                   </p>
                 </div>
               </div>
