@@ -28,6 +28,7 @@ const galleryBff = createBffHandler({
   credential: {
     async resolve({ event }) {
       const config = useRuntimeConfig(event);
+      event.context.yueliVerifyGrantAtResource = true;
       let headers = await sessionAuthHeaders(event);
       if (!headers.authorization) {
         const clientId = String(config.public.oidcClientId || "");

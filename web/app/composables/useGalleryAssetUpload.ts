@@ -1,5 +1,6 @@
 import { failureFromProblemResponse, operationHeader } from "@yueli/http-runtime";
 import type { GalleryUploadedAsset } from "~/types/gallery";
+import { reusableDraft } from "../utils/galleryUploadBatch";
 import { assetUploadURL, canvasImageBlob } from "@yueli/asset-nuxt/upload";
 import { useAssetDraftSession } from "@yueli/asset-nuxt/references";
 import { GalleryImagePreparationError } from "~/utils/galleryUpload";
@@ -13,6 +14,7 @@ interface UploadInit {
 export type GalleryUploadStage = "prepare" | "draft" | "init" | "transfer" | "finalize";
 
 interface UploadDiagnostics {
+  batch?: object;
   operationId: string;
   signal: AbortSignal;
   setStage: (stage: GalleryUploadStage) => void;
@@ -22,16 +24,24 @@ export function useGalleryAssetUpload(draftKey = "gallery-media-editor", storage
   const { call } = useAssetApi();
   const { assetNamespace } = useSiteRuntime();
   let draftRequest: UploadDiagnostics | undefined;
+  let openedFor: object | undefined;
   const draft = useAssetDraftSession(
     (url, options) => call(url, { ...options, operationId: draftRequest?.operationId, signal: draftRequest?.signal }),
     draftKey,
     { storage },
   );
 
-  async function ensureDraft(diagnostics?: UploadDiagnostics) {
+  async function ensureDraft(diagnostics?: UploadDiagnostics, reuse = false) {
+    // Only a new upload in this live queue may reuse a server-confirmed draft.
+    // Finalization checks the owner, expiry and hold atomically for each file.
+    const current = draft.session.value;
+    if (reuse && storage === "memory" && current && reusableDraft(current, diagnostics?.batch, openedFor)) return current;
+    openedFor = undefined;
     draftRequest = diagnostics;
     try {
-      return await draft.ensure();
+      const session = await draft.ensure();
+      openedFor = diagnostics?.batch;
+      return session;
     } finally {
       draftRequest = undefined;
     }
@@ -126,7 +136,7 @@ export function useGalleryAssetUpload(draftKey = "gallery-media-editor", storage
   // WebP. Preserve its output instead of encoding it a second time.
   async function transferPrepared(file: File, intent: "submission" | "cover", onProgress?: (value: number) => void, diagnostics?: UploadDiagnostics) {
     diagnostics?.setStage("draft");
-    const session = await ensureDraft(diagnostics);
+    const session = await ensureDraft(diagnostics, intent === "submission");
     diagnostics?.setStage("init");
     const init = await call<UploadInit>("/api/v1/assets/upload-init", {
       method: "POST",

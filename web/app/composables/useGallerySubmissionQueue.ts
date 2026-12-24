@@ -7,6 +7,7 @@ import { galleryUploadAnimationError, galleryUploadFileError } from "~/utils/gal
 import { gallerySubmissionFailure } from "~/utils/gallerySubmissionFailure";
 import { galleryDraftKey } from "~/utils/clientId";
 import type { GalleryUploadStage } from "./useGalleryAssetUpload";
+import { createUploadBatch } from "../utils/galleryUploadBatch";
 
 type Stage = GalleryUploadStage | "submit";
 type Status = "ready" | "uploading" | "submitting" | "completed" | "duplicate" | "failed";
@@ -41,12 +42,12 @@ function metadata(item: GalleryQueueItem, facets: GallerySubmissionOptions["face
   };
 }
 
-function observe(item: GalleryQueueItem, stage: Stage, status: 200 | 400) {
-  const failure = status === 400 ? item.failure : null;
+function observeFailure(item: GalleryQueueItem, stage: Stage) {
+  const failure = item.failure;
   void $fetch("/api/gallery/submission-observation", {
     method: "POST", retry: 0, timeout: 1500,
     body: {
-      operationId: item.operationId, stage, status, traceId: failure?.technical?.traceId,
+      operationId: item.operationId, stage, status: 400, traceId: failure?.technical?.traceId,
       code: failure?.technical?.code, solutionId: failure?.solution?.id, solutionRevision: failure?.solution?.revision,
     },
   }).catch(() => undefined);
@@ -166,7 +167,7 @@ function createQueue() {
         snapshot ? { snapshot, locale: "zh-CN", context: { site: "gallery", stage, build } } : undefined);
       item.status = failure.kind === "already-submitted" ? "duplicate" : "failed";
       item.failure = item.status === "failed" ? failure : null;
-      if (item.status === "failed") observe(item, stage, 400);
+      if (item.status === "failed") observeFailure(item, stage);
     }
 
     async function finish({ item, body }: typeof jobs[number], previous: Promise<void>, finalize?: () => Promise<GalleryUploadedAsset>) {
@@ -189,6 +190,12 @@ function createQueue() {
       }
     }
 
+    const uploadBatch = createUploadBatch(operationIds => {
+      void $fetch("/api/gallery/submission-observation", {
+        method: "POST", retry: 0, timeout: 1500,
+        body: { operationIds, stage: "prepare", status: 200 },
+      }).catch(() => undefined);
+    });
     let previous = Promise.resolve();
     try {
       for (const job of jobs) {
@@ -198,11 +205,11 @@ function createQueue() {
         item.status = "uploading";
         item.progress = 0;
         const diagnostics = {
-          operationId, signal,
+          operationId, signal, batch: uploadBatch,
           setStage(stage: GalleryUploadStage) {
             item.stage = stage;
             item.stageStarted = Date.now();
-            if (stage === "init") observe(item, "prepare", 200);
+            if (stage === "init") uploadBatch.prepared(operationId);
           },
         };
         let finalize;
@@ -227,6 +234,7 @@ function createQueue() {
       }
       await previous;
     } finally {
+      uploadBatch.flush();
       running.value = false;
       if (signal.aborted) draft.restart();
     }

@@ -18,9 +18,24 @@ export default withSafeBffErrors(defineEventHandler(async (event) => {
     return;
   }
   const data = await readBody<Record<string, unknown>>(event);
+  if (data?.stage === "prepare" && data.status === 200) {
+    const ids = data.operationIds;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10 || new Set(ids).size !== ids.length ||
+      ids.some(id => typeof id !== "string" || !isOperationId(id))) throw createError({ statusCode: 400 });
+    for (const operationId of ids) {
+      const diagnostic = {
+        time: new Date().toISOString(), service: "gallery-browser", route: "/submit", method: "POST",
+        version: config.public.diagnosticsBuild, operationId, traceId: operationId,
+        stage: "prepare", status: 200, durationMs: 0,
+      };
+      console.info(JSON.stringify({ schema: "yueli.diagnostics.v1", diagnostic }));
+    }
+    setResponseStatus(event, 204);
+    return;
+  }
   if (!data || typeof data.operationId !== "string" || !isOperationId(data.operationId)
     || typeof data.stage !== "string" || !stages.has(data.stage)
-    || (data.status !== 200 && data.status !== 400)) {
+    || data.status !== 400) {
     throw createError({ statusCode: 400 });
   }
   const diagnostic = {
