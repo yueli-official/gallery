@@ -74,8 +74,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/yueli-official/asset v0.5.1-0.20261125014018-f013786f2660 h1:qiJzAfvIOS5/XxTY3km5Raq6AzxGZ+gxu+KcH1yaKw0=
 github.com/yueli-official/asset v0.5.1-0.20261125014018-f013786f2660/go.mod h1:XmWsWfEA4BGkiO2CzuRXnopr9ILwvmCzy5mn2H7aqdQ=
-github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa h1:2rBH7lr7F/iqFExbeKQuVhauTsM6pkg9BkxtDtjNYGg=
-github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa/go.mod h1:YdLw+3+tS7xdffW6xgwDZ5bVIkqhRZYDgTQA+fPgK3w=
+github.com/yueli-official/foundation/go v0.5.2-0.20261224082012-a57e15ef258a h1:OET7lKauCehd1ViteqE1ic4u8aOs0aAvIGraS1uMvJY=
+github.com/yueli-official/foundation/go v0.5.2-0.20261224082012-a57e15ef258a/go.mod h1:uj/4neK9zBMalYsLzcyIpHiRs6igOB4R1Ox/eVdfxag=
 github.com/yueli-official/notification v1.0.1-0.20261203034825-0710e717c7db h1:N/7uDfjnyx71YrEAnjDM4nhHTen/Se6D7WAF0hW11No=
 github.com/yueli-official/notification v1.0.1-0.20261203034825-0710e717c7db/go.mod h1:iSKBRzyLIh1HnA3/bRNvvIkqGwk2GlWE2kcZo7Qv0SM=
 github.com/yuin/goldmark v1.7.13 h1:GPddIs617DnBLFFVJFgpo1aBfe/4xcvMc3SB5t/D0pA=

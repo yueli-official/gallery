@@ -9,7 +9,7 @@ require (
 	github.com/gogf/gf/contrib/drivers/pgsql/v2 v2.10.2
 	github.com/gogf/gf/v2 v2.10.3
 	github.com/lib/pq v1.12.3
-	github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa
+	github.com/yueli-official/foundation/go v0.5.2-0.20261224082012-a57e15ef258a
 	github.com/yueli-official/notification v1.0.1-0.20261203034825-0710e717c7db
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
