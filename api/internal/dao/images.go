@@ -40,6 +40,7 @@ LEFT JOIN LATERAL (
 
 const adminImageSelect = `
 SELECT i.id::text AS id, i.public_id, i.asset_id::text AS asset_id, i.title, i.description,
+       COALESCE((SELECT c.status FROM gallery_current_annotations c WHERE c.image_id=i.id),'unmarked') AS annotation_status,
        COALESCE(i.source_url, '') AS source_url, i.alt_text, i.width, i.height, i.dominant_color,
        i.processing_state, i.review_state, i.publication_state, i.safety_state,
        i.public_rendition_ready, i.published_at, i.created_at, i.updated_at,
@@ -85,6 +86,24 @@ func (p *PG) ListImages(ctx context.Context, input model.ImageQuery, plan classi
 	return values, count.Int(), err
 }
 
+// A role-only assignment is searchable by its game as well as its own
+// name. Only active identities participate, including every traversed level.
+const taxonomySearch = `i.id IN (
+    WITH RECURSIVE hits(id) AS (
+        SELECT v.id FROM gallery_facet_values v
+        JOIN gallery_facets f ON f.id=v.facet_id AND f.status='active'
+        WHERE v.status='active' AND (v.name ILIKE ? OR v.slug ILIKE ?)
+        UNION
+        SELECT child.id FROM gallery_facet_values child
+        JOIN hits ON hits.id=child.parent_id WHERE child.status='active'
+    )
+    SELECT a.image_id FROM hits JOIN gallery_image_facet_assignments a ON a.facet_value_id=hits.id
+    UNION ALL
+    SELECT fact.image_id FROM gallery_feature_facts fact
+    JOIN gallery_feature_terms term ON term.key=fact.term_key
+    WHERE term.name ILIKE ? OR array_to_string(term.aliases, ' ') ILIKE ?
+)`
+
 func publicImagePredicates(input model.ImageQuery, plan classification.FilterPlan) ([]string, []any) {
 	where := []string{eligibleImage}
 	args := make([]any, 0)
@@ -101,13 +120,15 @@ func publicImagePredicates(input model.ImageQuery, plan classification.FilterPla
 		args = append(args, input.MinLongEdge)
 	}
 	for _, group := range input.RequiredFacetGroups {
-		if group.OwnerID == input.OmitFacetOwner && group.OwnerID != input.ConjunctiveFacetOwner {
+		condition := `EXISTS (SELECT 1 FROM gallery_image_facet_assignments required_assignment
+			WHERE required_assignment.image_id=i.id AND required_assignment.facet_value_id=ANY(?::uuid[]))`
+		if group.OwnerID == input.OmitFacetOwner && !group.KeepForCounts {
 			continue
 		}
-		where = append(where, `EXISTS (SELECT 1 FROM gallery_image_facet_assignments required_assignment
-			WHERE required_assignment.image_id=i.id AND required_assignment.facet_value_id=ANY(?::uuid[]))`)
+		where = append(where, condition)
 		args = append(args, uuidArrayLiteral(group.ValueIDs))
 	}
+	where, args = applyFeatureFilter(where, args, input.FeatureFilter)
 	if input.Search != "" {
 		where = append(where, `(i.title ILIKE ?
 			OR i.description ILIKE ?
@@ -119,9 +140,9 @@ func publicImagePredicates(input model.ImageQuery, plan classification.FilterPla
 				WHERE search_assignment.image_id = i.id
 				  AND search_tag.status = 'active'
 				  AND (search_tag.current_name ILIKE ? OR search_tag.current_slug ILIKE ?)
-			))`)
+			) OR `+taxonomySearch+`)`)
 		term := "%" + input.Search + "%"
-		args = append(args, term, term, term, term, term)
+		args = append(args, term, term, term, term, term, term, term, term, term)
 	}
 	if input.Tag != "" {
 		where = append(where, `EXISTS (
@@ -202,6 +223,11 @@ WHERE assignment.image_id = ?::uuid
 ORDER BY value.facet_id, assignment.facet_value_id`, id).Scan(&value.Facets); err != nil {
 		return nil, gerror.Wrap(err, "query gallery image facets")
 	}
+	annotations, err := p.featureSubjects(ctx, id)
+	if err != nil {
+		return nil, gerror.Wrap(err, "query gallery image annotations")
+	}
+	value.Annotations = annotations
 	return value, nil
 }
 

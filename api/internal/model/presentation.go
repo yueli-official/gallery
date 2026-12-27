@@ -31,6 +31,10 @@ type GalleryAppearance struct {
 }
 
 type SavedFilterQuery struct {
+	Grouped     bool   `json:"grouped,omitempty"`
+	Features    string `json:"features,omitempty"`
+	Exclude     string `json:"exclude,omitempty"`
+	SamePerson  bool   `json:"samePerson,omitempty"`
 	Search      string `json:"q"`
 	Categories  string `json:"categories"`
 	Facets      string `json:"facets"`

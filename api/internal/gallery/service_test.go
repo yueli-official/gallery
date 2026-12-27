@@ -273,6 +273,10 @@ func (f *fakeStore) ClassificationCandidateCounts(_ context.Context, _ model.Ima
 	}
 	return groups, "counts:test", nil
 }
+func (f *fakeStore) FeatureTerms(context.Context) ([]model.FeatureTerm, error) { return nil, nil }
+func (f *fakeStore) FeatureCandidates(context.Context, model.ImageQuery, classification.FilterPlan) ([]model.FeatureOption, error) {
+	return []model.FeatureOption{}, nil
+}
 func (f *fakeStore) PublicTagCandidates(_ context.Context, _ model.ImageQuery, _ classification.FilterPlan, _ int) ([]model.TagCandidate, error) {
 	return append([]model.TagCandidate(nil), f.publicTagCandidates...), nil
 }

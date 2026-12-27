@@ -3,6 +3,10 @@ export type GalleryCatalogSort =
 export type GalleryCatalogView = "grid" | "masonry";
 
 export interface GalleryCatalogState {
+  grouped?: boolean;
+  features: string[];
+  exclude: string[];
+  samePerson?: boolean;
   matchAll?: boolean;
   orientation?: string;
   minLongEdge?: number;
@@ -16,6 +20,10 @@ export interface GalleryCatalogState {
 }
 
 export interface GalleryCatalogRequest {
+  grouped?: boolean;
+  features?: string;
+  exclude?: string;
+  samePerson?: boolean;
   matchAll?: boolean;
   orientation?: string;
   minLongEdge?: number;
@@ -61,6 +69,10 @@ export function parseGalleryCatalogState(
   const requestedPage = Number.parseInt(scalar(query.page), 10);
 
   return {
+    ...(scalar(query.grouped) === "true" ? { grouped: true } : {}),
+    ...(scalar(query.samePerson) === "true" ? { samePerson: true } : {}),
+    features: list(query.features),
+    exclude: list(query.exclude),
     ...(scalar(query.matchAll) === "true" ? { matchAll: true } : {}),
     ...(["landscape", "portrait", "square"].includes(scalar(query.orientation)) ? { orientation: scalar(query.orientation) } : {}),
     ...(Number.isInteger(Number(scalar(query.minLongEdge))) && Number(scalar(query.minLongEdge)) > 0 ? { minLongEdge: Number(scalar(query.minLongEdge)) } : {}),
@@ -80,6 +92,10 @@ export function galleryCatalogRequest(
   size = 24,
 ): GalleryCatalogRequest {
   return {
+    ...(state.grouped ? { grouped: true } : {}),
+    ...(state.samePerson ? { samePerson: true } : {}),
+    ...(state.features.length ? { features: state.features.join(",") } : {}),
+    ...(state.exclude.length ? { exclude: state.exclude.join(",") } : {}),
     ...(state.matchAll ? { matchAll: true } : {}),
     ...(state.orientation ? { orientation: state.orientation } : {}),
     ...(state.minLongEdge ? { minLongEdge: state.minLongEdge } : {}),
@@ -97,6 +113,10 @@ export function galleryCatalogQuery(
   state: GalleryCatalogState,
 ): Record<string, string | number> {
   const query: Record<string, string | number> = {};
+  if (state.grouped) query.grouped = "true";
+  if (state.samePerson) query.samePerson = "true";
+  if (state.features.length) query.features = state.features.join(",");
+  if (state.exclude.length) query.exclude = state.exclude.join(",");
   if (state.matchAll) query.matchAll = "true";
   if (state.orientation) query.orientation = state.orientation;
   if (state.minLongEdge) query.minLongEdge = state.minLongEdge;
@@ -113,7 +133,7 @@ export function galleryCatalogQuery(
 export function galleryCatalogFilterCount(state: GalleryCatalogState): number {
   return (
     state.categories.length +
-    state.facets.length +
+    state.facets.length + state.features.length + state.exclude.length +
     (state.orientation ? 1 : 0) + (state.minLongEdge ? 1 : 0) +
     (state.q ? 1 : 0) +
     (state.tag ? 1 : 0)

@@ -372,7 +372,8 @@ func (c *Admin) ListAdminImages(ctx context.Context, req *v1.ListAdminImagesReq)
 		return nil, err
 	}
 	page, err := c.service.AdminImages(ctx, model.AdminImageQuery{
-		Search: req.Q, SortBy: req.SortBy, SortOrder: req.SortOrder, Page: req.Page, PageSize: req.Size,
+		AnnotationStatus: req.AnnotationStatus,
+		Search:           req.Q, SortBy: req.SortBy, SortOrder: req.SortOrder, Page: req.Page, PageSize: req.Size,
 		ProcessingState: req.ProcessingState, ReviewState: req.ReviewState,
 		PublicationState: req.PublicationState, SafetyState: req.SafetyState,
 		CategoryID: req.CategoryID, FacetValueID: req.FacetValueID,

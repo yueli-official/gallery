@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { GalleryFacet, GalleryImage, GalleryImageCard, GalleryImagePage } from "~/types/gallery";
 import type { GalleryCatalogRequest } from "~/utils/catalog";
+import { assignedWorkValues } from "~/utils/work-choices";
 import type { ViewerNavigationSession } from "~/utils/viewerSequence";
 
 const props = defineProps<{ image: GalleryImage; facets: GalleryFacet[]; related: GalleryImageCard[] }>();
@@ -12,23 +13,28 @@ const navigation = useGalleryViewerNavigation();
 const strip = ref<HTMLElement>();
 const tab = ref("group");
 const colors = computed(() => nearbySwatches(props.image, [...navigation.value.candidates, ...props.related]));
-type Option = { key: string; label: string; query?: Pick<GalleryCatalogRequest, "facets" | "tag" | "categories"> };
+type Option = { key: string; label: string; query?: Pick<GalleryCatalogRequest, "facets" | "features" | "tag" | "categories"> };
 const options = computed(() => {
   const group = navigation.value.label || (navigation.value.catalog ? "图库" : "当前组");
   const result: Option[] = [{ key: "group", label: group }];
   for (const facet of props.facets) {
-    const assigned = facet.values.filter(value => props.image.facets.some(item => item.facetId === facet.id && item.valueId === value.id));
-    if (facet.slug === "work") {
-      for (const child of [...assigned]) {
-        const parent = facet.values.find(item => item.id === child.parentId);
-        if (parent && !assigned.includes(parent)) assigned.push(parent);
-      }
-      assigned.sort((a,b) => Number(!!b.parentId) - Number(!!a.parentId));
-    }
+    const ids = props.image.facets.filter(item => item.facetId === facet.id).map(item => item.valueId);
+    const assigned = facet.slug === "work" ? assignedWorkValues(facet.values, ids) : facet.values.filter(node => ids.includes(node.id));
+    if (facet.slug === "image-features") assigned.splice(3);
     for (const value of assigned) {
-      if (facet.slug === "work" && ["independent-characters", "unassigned-characters"].includes(value.slug)) continue;
       const key = facet.slug + ":" + value.slug;
-      result.push({ key, label: value.name, query: { facets: key } });
+      const query = facet.slug === "image-features" ? { features: value.slug } : { facets: key };
+      result.push({ key, label: value.name, query });
+    }
+  }
+  const seen = new Set(result.map(item => item.label));
+  let added = 0;
+  for (const part of props.image.annotations) {
+    for (const item of part.terms) {
+      if (added >= 3 || item.inferred || seen.has(item.name)) continue;
+      result.push({ key: "feature:" + item.key, label: item.name, query: { features: item.key } });
+      seen.add(item.name);
+      added++;
     }
   }
   for (const tag of props.image.tags) result.push({ key: "#" + tag, label: "#" + tag, query: { tag } });

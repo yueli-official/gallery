@@ -177,7 +177,7 @@ function facetKey(facetSlug: string, valueSlug: string) {
               name="i-tabler-adjustments-horizontal"
               class="size-4 text-muted"
             />
-            {{ group.name }}
+            {{ group.slug === "work" ? "游戏和角色" : group.name }}
           </h3>
           <span class="text-xs tabular-nums text-dimmed"
             >{{ group.values.length }} 项</span
@@ -189,7 +189,7 @@ function facetKey(facetSlug: string, valueSlug: string) {
           class="mb-2"
           size="sm"
           icon="i-tabler-search"
-          :placeholder="`查找${group.name}`"
+          :placeholder="group.slug === 'work' ? '搜索游戏或角色' : `查找${group.name}`"
           :aria-label="`查找${group.name}选项`"
         />
         <GalleryFeatureChoices v-if="group.slug === 'image-features'" :nodes="group.values" :selected-ids="group.values.filter(node => selectedFacets.includes(facetKey(group.slug, node.slug))).map(node => node.id)" counts @select="emit('toggleFacet', facetKey(group.slug, $event.slug))" />

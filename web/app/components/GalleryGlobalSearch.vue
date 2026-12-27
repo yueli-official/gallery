@@ -9,7 +9,7 @@ const resolvedPlaceholder = computed(
   () =>
     props.placeholder ||
     gallerySite.value?.searchPlaceholder ||
-    "搜索图库",
+    "搜索游戏、角色、特征或标签",
 );
 
 watch(
@@ -59,6 +59,7 @@ async function submit(): Promise<void> {
       class="gallery-search-input"
       :placeholder="resolvedPlaceholder"
       aria-label="搜索图库"
+      aria-description="可搜索游戏、角色、图片特征或标签"
     />
     <button
       type="submit"

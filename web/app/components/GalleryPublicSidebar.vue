@@ -23,7 +23,8 @@ const imageBackground = computed(() => site.value?.appearance.sidebar.mode === "
 function link(item: GallerySavedFilter) {
   const q = item.query;
   return { path: "/images", query: { q: q.q || undefined, categories: q.categories || undefined, facets: q.facets || undefined,
-    tag: q.tag || undefined, matchAll: q.matchAll ? "true" : undefined, orientation: q.orientation || undefined, minLongEdge: q.minLongEdge || undefined } };
+    features: q.features || undefined, exclude: q.exclude || undefined, samePerson: q.samePerson ? "true" : undefined,
+    grouped: q.grouped ? "true" : undefined, tag: q.tag || undefined, matchAll: q.matchAll ? "true" : undefined, orientation: q.orientation || undefined, minLongEdge: q.minLongEdge || undefined } };
 }
 async function deleteFilter(item: GallerySavedFilter & { local: boolean }) {
   deleteError.value = "";

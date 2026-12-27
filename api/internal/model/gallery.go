@@ -92,6 +92,7 @@ type ImagePublicationCandidate struct {
 }
 
 type ImageDetail struct {
+	Annotations []FeatureSubject `json:"annotations" orm:"-"`
 	ImageCard
 	Description string                 `json:"description" orm:"description"`
 	SourceURL   string                 `json:"sourceUrl" orm:"source_url"`
@@ -113,27 +114,32 @@ type RelatedImage struct {
 }
 
 type ImageQuery struct {
-	Orientation           string
-	MinLongEdge           int
-	MatchAll              bool
-	RequiredFacetGroups   []ImageFacetMatchGroup
-	ConjunctiveFacetOwner string
-	OmitFacetOwner        string
-	Search                string
-	Sort                  string
-	Page                  int
-	PageSize              int
-	CategoryRefs          []string
-	FacetRefs             []string
-	Tag                   string
+	Orientation         string
+	MinLongEdge         int
+	MatchAll            bool
+	RequiredFacetGroups []ImageFacetMatchGroup
+	Grouped             bool
+	FacetSections       map[string]string
+	FeatureFilter
+	OmitFacetOwner string
+	Search         string
+	Sort           string
+	Page           int
+	PageSize       int
+	CategoryRefs   []string
+	FacetRefs      []string
+	Tag            string
 }
 
 type ImageFacetMatchGroup struct {
-	OwnerID  string
-	ValueIDs []string
+	Section       string
+	KeepForCounts bool
+	OwnerID       string
+	ValueIDs      []string
 }
 
 type ImagePage struct {
+	Features    []FeatureOption            `json:"features"`
 	Items       []ImageCard                `json:"items"`
 	Page        int                        `json:"page"`
 	PageSize    int                        `json:"size"`
@@ -146,6 +152,7 @@ type ImagePage struct {
 }
 
 type AdminImage struct {
+	AnnotationStatus string `json:"annotationStatus" orm:"annotation_status"`
 	ImageCard
 	PrimaryCategoryID    string                 `json:"primaryCategoryId" orm:"primary_category_id"`
 	Description          string                 `json:"description" orm:"description"`
@@ -167,6 +174,7 @@ type AdminImageTag struct {
 }
 
 type AdminImageQuery struct {
+	AnnotationStatus string
 	Search           string
 	SortBy           string
 	SortOrder        string

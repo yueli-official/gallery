@@ -56,8 +56,9 @@ func (c *Public) GetSubmissionOptions(ctx context.Context, _ *v1.GetSubmissionOp
 
 func (c *Public) ListImages(ctx context.Context, req *v1.ListImagesReq) (*v1.ListImagesRes, error) {
 	page, err := c.service.Images(ctx, model.ImageQuery{
-		Orientation: req.Orientation, MinLongEdge: req.MinLongEdge, MatchAll: req.MatchAll,
-		Search: req.Search, Sort: req.Sort, Page: req.Page, PageSize: req.Size,
+		Orientation: req.Orientation, MinLongEdge: req.MinLongEdge, MatchAll: req.MatchAll, Grouped: req.Grouped,
+		FeatureFilter: model.FeatureFilter{Include: splitCSV(req.Features), Exclude: splitCSV(req.Exclude), SamePerson: req.SamePerson},
+		Search:        req.Search, Sort: req.Sort, Page: req.Page, PageSize: req.Size,
 		CategoryRefs: splitCSV(req.Categories), FacetRefs: splitCSV(req.Facets), Tag: req.Tag,
 	})
 	if err != nil {

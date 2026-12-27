@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { GalleryClassificationNode } from "~/types/gallery";
-const props = withDefaults(defineProps<{ node: GalleryClassificationNode; kind?: "category" | "facet_value"; selected?: boolean; count?: number; compact?: boolean }>(), { kind: "facet_value" });
+const props = withDefaults(defineProps<{ node: GalleryClassificationNode; kind?: "category" | "facet_value"; selected?: boolean; count?: number; compact?: boolean; icon?: string }>(), { kind: "facet_value" });
 defineEmits<{ select: [] }>();
 const site = useGallerySiteSettings();
 const rule = computed(() => site.value?.appearance.classification.find(item => item.kind === props.kind && item.nodeId === props.node.id));
 const defaultIcons: Record<string, string> = { wallpaper: "device-desktop", illustration: "palette", photography: "camera", people: "user", nature: "leaf", landscape: "mountain", architecture: "building", portrait: "user", square: "square" };
-const icon = computed(() => `i-tabler-${rule.value?.icon || defaultIcons[props.node.slug] || 'photo'}`);
+const icon = computed(() => `i-tabler-${rule.value?.icon || props.icon || defaultIcons[props.node.slug] || 'photo'}`);
 </script>
 <template>
   <button type="button" class="visual-choice" :class="{ selected, 'with-image': rule?.mode === 'image', 'is-compact': compact }" :aria-pressed="compact ? undefined : Boolean(selected)" :title="node.name" @click="$emit('select')">
-    <span class="visual-choice-media"><img v-if="rule?.mode === 'image'" :src="galleryRendition(rule, 'thumbnail')" :alt="node.name" loading="lazy" /><UIcon v-else :name="icon" /><span v-if="selected" class="choice-check"><UIcon name="i-tabler-check" /></span></span>
+    <span class="visual-choice-media"><img v-if="rule?.mode === 'image'" :src="galleryRendition(rule, 'thumbnail')" :alt="node.name" loading="lazy" /><UIcon v-else :name="selected && compact ? 'i-tabler-check' : icon" /><span v-if="selected && (!compact || rule?.mode === 'image')" class="choice-check"><UIcon name="i-tabler-check" /></span></span>
     <span class="visual-choice-name">{{ node.name }}</span><span v-if="count !== undefined" class="visual-choice-count">{{ count }}</span>
   </button>
 </template>

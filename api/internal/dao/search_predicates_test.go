@@ -21,13 +21,14 @@ func TestPublicImagePredicatesSearchesContentAndTags(t *testing.T) {
 		"i.alt_text ILIKE ?",
 		"search_tag.current_name ILIKE ?",
 		"search_tag.current_slug ILIKE ?",
+		"v.name ILIKE ?", "v.slug ILIKE ?", "term.name ILIKE ?", "term.aliases",
 	} {
 		if !strings.Contains(clause, fragment) {
 			t.Fatalf("search clause does not contain %q:\n%s", fragment, clause)
 		}
 	}
-	if len(args) != 5 {
-		t.Fatalf("search args = %d, want 5", len(args))
+	if len(args) != 9 || strings.Count(clause, "?") != len(args) {
+		t.Fatalf("search args = %d, want 9", len(args))
 	}
 	for index, value := range args {
 		if value != "%海岸%" {

@@ -212,7 +212,7 @@ const createTitle = computed(() =>
         ? "维度"
         : createKind.value === "facet_value"
           ? catalog.value.facets.find(facet => facet.id === createFacetID.value)?.slug === "work"
-            ? createForm.parentId === "__root__" ? "作品" : "角色"
+            ? createForm.parentId === "__root__" ? "游戏" : "角色"
             : "维度值"
           : "标签"
   }`,
@@ -239,7 +239,7 @@ const createParentItems = computed(() => {
       (item) => item.id === createFacetID.value,
     );
     return [
-      ...(facet?.slug === "work" ? [{ label: "新作品（顶级）", value: "__root__" }] : root),
+      ...(facet?.slug === "work" ? [{ label: "新游戏（顶级）", value: "__root__" }] : root),
       ...(facet?.values || [])
         .filter((item) => item.status !== "replaced" && (facet?.slug !== "work" || !item.parentId))
         .map((item) => ({ label: classificationPath(item, facet?.values || []), value: item.id })),
@@ -709,7 +709,7 @@ async function reviewTagProposal(
           </UFormField>
           <UFormField
             v-if="identityFormMode === 'create' && !['facet', 'tag'].includes(createKind)"
-            :label="createKind === 'category' ? '上级分类' : catalog.facets.find(facet => facet.id === createFacetID)?.slug === 'work' ? '所属作品' : '上级维度值'"
+            :label="createKind === 'category' ? '上级分类' : catalog.facets.find(facet => facet.id === createFacetID)?.slug === 'work' ? '所属游戏或角色分组' : '上级维度值'"
           >
             <USelect
               v-model="createForm.parentId"

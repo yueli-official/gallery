@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import type { GalleryClassificationNode, GalleryFacet, GalleryTagCandidate } from "~/types/gallery";
+import { featureGroups, hasAlternatives as hasFeatureAlternatives } from "~/utils/feature-filters";
+import { workKind } from "~/utils/work-choices";
+import type { GalleryClassificationNode, GalleryFacet, GalleryFeatureOption, GalleryTagCandidate } from "~/types/gallery";
 
 const props = defineProps<{
   categories: GalleryClassificationNode[];
@@ -8,6 +10,10 @@ const props = defineProps<{
   selectedCategories: string[];
   selectedFacets: string[];
   selectedTag: string;
+  features: GalleryFeatureOption[];
+  included: string[];
+  excluded: string[];
+  samePerson?: boolean;
   matchAll?: boolean;
   orientation?: string;
   minLongEdge?: number;
@@ -17,7 +23,8 @@ defineEmits<{
   category: [slug: string];
   facet: [key: string];
   tag: [slug: string];
-  technical: [value: { matchAll?: boolean; orientation?: string; minLongEdge?: number }];
+  feature: [key: string, excluding: boolean];
+  technical: [value: { samePerson?: boolean; matchAll?: boolean; orientation?: string; minLongEdge?: number }];
   close: [];
 }>();
 
@@ -35,14 +42,17 @@ const resolutions = [
 const search = ref("");
 const term = computed(() => search.value.trim().toLocaleLowerCase());
 const expanded = ref<string[]>([]);
-const matches = (item: { name: string }) => item.name.toLocaleLowerCase().includes(term.value);
+const matches = (item: { name: string; slug: string }) => `${item.name} ${item.slug}`.toLocaleLowerCase().includes(term.value);
 const categoriesShown = computed(() => props.categories.filter(matches));
 const tagsShown = computed(() => props.tags.filter(matches));
+const matchingFeatures = computed(() => featureGroups(props.features, term.value));
 const groups = computed(() => props.facets.filter(group =>
-  group.slug !== "orientation" && group.values.some(matches),
+  !["orientation","image-features"].includes(group.slug) && group.values.some(matches),
 ));
-const hasAlternatives = computed(() => props.facets.some(group =>
-  group.slug !== "image-features" && selectedIds(group).length > 1,
+const hasAlternatives = computed(() => props.matchAll || hasFeatureAlternatives(props.features, props.included) || props.facets.some(group =>
+  group.slug === "work"
+    ? ["游戏", "角色"].some(kind => group.values.filter(node => workKind(node) === kind && selectedIds(group).includes(node.id)).length > 1)
+    : group.slug !== "image-features" && selectedIds(group).length > 1,
 ));
 
 function selectedIds(group: GalleryFacet) {
@@ -64,9 +74,9 @@ function expand(id: string) {
       <h2>图片筛选</h2>
       <UButton icon="i-tabler-x" color="neutral" variant="ghost" size="sm" aria-label="收起筛选" @click="$emit('close')" />
     </div>
-    <UInput v-model="search" icon="i-tabler-search" placeholder="搜索分类、角色或标签"
+    <UInput v-model="search" icon="i-tabler-search" placeholder="搜索游戏、角色、特征或标签"
       aria-label="搜索筛选项" size="md" class="w-full" />
-    <p v-if="term && !categoriesShown.length && !groups.length && !tagsShown.length" class="no-matches">
+    <p v-if="term && !categoriesShown.length && !groups.length && !matchingFeatures.length && !tagsShown.length" class="no-matches">
       没有匹配的筛选项
     </p>
     <section v-if="categoriesShown.length">
@@ -77,30 +87,31 @@ function expand(id: string) {
           :count="node.count" @select="$emit('category', node.slug)" />
       </div>
     </section>
+    <section v-if="hasAlternatives">
+      <h3>同组多选时</h3>
+      <div class="segments">
+        <button type="button" :aria-pressed="!matchAll" @click="$emit('technical', { matchAll: false })">任一匹配</button>
+        <button type="button" :aria-pressed="!!matchAll" @click="$emit('technical', { matchAll: true })">同时出现</button>
+      </div>
+    </section>
     <section v-for="group in groups" :key="group.id">
-      <div class="group-heading">
+      <div v-if="group.slug !== 'work'" class="group-heading">
         <h3>{{ group.name }}</h3>
-        <button v-if="!term && !['work','image-features'].includes(group.slug) && group.values.length > 6"
+        <button v-if="!term && group.values.length > 6"
           type="button" :aria-expanded="expanded.includes(group.id)" @click="expand(group.id)">
           {{ expanded.includes(group.id) ? '收起' : '查看全部' }}
         </button>
       </div>
-      <GalleryFeatureChoices v-if="group.slug === 'image-features'" :nodes="group.values" :search="search"
-        :selected-ids="selectedIds(group)" counts @select="$emit('facet', group.slug + ':' + $event.slug)" />
-      <GalleryWorkChoices v-else-if="group.slug === 'work'" :nodes="group.values" :search="search"
+      <GalleryWorkChoices v-if="group.slug === 'work'" :nodes="group.values" :search="search"
         :selected-ids="selectedIds(group)" counts @select="$emit('facet', group.slug + ':' + $event.slug)" />
       <div v-else class="choices">
         <GalleryVisualChoice v-for="node in values(group)" :key="node.id" :node="node" :count="node.count"
           :selected="selectedFacets.includes(group.slug + ':' + node.slug)" @select="$emit('facet', group.slug + ':' + node.slug)" />
       </div>
     </section>
-    <section v-if="!term && hasAlternatives">
-      <h3>其他维度多选时</h3>
-      <div class="segments">
-        <button type="button" :aria-pressed="!matchAll" @click="$emit('technical', { matchAll: false })">任一匹配</button>
-        <button type="button" :aria-pressed="!!matchAll" @click="$emit('technical', { matchAll: true })">同时出现</button>
-      </div>
-    </section>
+    <GalleryFeatureFilter :terms="features" :included="included" :excluded="excluded" :search="search"
+      :same-person="samePerson" @feature="(key, excluding) => $emit('feature', key, excluding)"
+      @same-person="$emit('technical', { samePerson: $event })" />
     <section v-if="!term">
       <h3>图片方向</h3>
       <div class="segments">

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Gallery 图片发布
 // @namespace    https://gallery.yuelili.com/
-// @version      1.5.1
-// @description  悬停网页图片，后台发布到 Gallery，支持作品角色、分组图片特征及完成通知。
+// @version      1.6.0
+// @description  悬停网页图片，后台发布到 Gallery，支持分开选择游戏与角色、分组图片特征及完成通知。
 // @match        https://*/*
 // @match        http://*/*
 // @grant        GM_getValue
@@ -38,14 +38,14 @@
     footer{justify-content:space-between;border-top:1px solid var(--line)}#progress{font-size:11px;color:var(--muted);overflow-wrap:anywhere;max-width:68%}#publish{flex:none;border:0;border-radius:7px;background:var(--accent);color:white;font-weight:600;padding:7px 18px}#error{margin:10px 0 0;color:#bd2b58;white-space:pre-wrap;font-size:12px;overflow-wrap:anywhere}#result{margin:10px 0 0;font-size:12px}#result:empty,#error:empty{display:none}#result a{margin-left:6px}
     .failure-details{margin-top:7px;padding-top:6px;color:var(--muted)}.failure-details pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace}
     #tasks-toggle{position:fixed;right:16px;bottom:16px;pointer-events:auto;border:1px solid var(--line);border-radius:8px;background:var(--canvas);color:inherit;padding:9px 13px;box-shadow:0 3px 16px #0002;font-size:12px}#tasks-panel{position:fixed;right:12px;bottom:62px;width:min(380px,calc(100vw - 24px));pointer-events:auto;border:1px solid var(--line);border-radius:12px;background:var(--canvas);color:inherit;box-shadow:0 10px 40px #0003;overflow:hidden}#tasks-panel header{padding:10px 12px}#tasks-panel h2{font-size:13px}#tasks-close{border:0;background:none;color:var(--muted);font-size:21px;padding:0 4px}#task-list{max-height:min(60dvh,520px);overflow:auto;overscroll-behavior:contain;padding:0 12px}.task-item{padding:12px 0;border-bottom:1px solid var(--line)}.task-item:last-child{border-bottom:0}.task-title{margin:0 0 5px;font-size:12px;font-weight:600;overflow-wrap:anywhere}.task-progress{margin:0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.task-error{margin-top:7px;font-size:12px;color:#bd2b58;white-space:pre-wrap;overflow-wrap:anywhere}.task-error:empty{display:none}.task-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;font-size:12px}.task-actions button{border:1px solid var(--line);border-radius:5px;padding:4px 8px;background:var(--field);color:inherit}.task-notice{font-size:11px;color:#bd2b58;margin:6px 0 0;overflow-wrap:anywhere}.task-notice:empty{display:none}@media(prefers-color-scheme:dark){.task-error,.task-notice{color:#ffafc8}}
-    .work-tree{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;width:100%}.work-family{display:grid;gap:5px}.work-family:has(.work-children){width:100%}.work-children{margin-left:9px;padding-left:9px;border-left:1px solid var(--line)}legend .add-value + .add-value{margin-left:3px}
+    .work-search{margin-bottom:7px}.work-selection{margin-top:5px}.work-selection:empty{display:none}
     .feature-tree{display:grid;gap:7px;width:100%;min-width:0}.feature-tree details{margin:0;border:1px solid var(--line);border-radius:5px;padding:0;min-width:0}.feature-tree summary{padding:7px 8px;cursor:pointer;font-size:12px;overflow-wrap:anywhere}.feature-body{display:grid;gap:6px;padding:0 7px 7px}.feature-leaves,.feature-selected{display:flex;flex-wrap:wrap;gap:5px}.feature-tree .choice{white-space:normal;overflow-wrap:anywhere}.feature-selected:empty,.feature-limit:empty{display:none}.feature-selected button{font-size:12px;padding:4px 7px;text-align:left;overflow-wrap:anywhere}.feature-group-count{margin-left:6px;color:var(--muted);font-size:11px}.feature-limit{color:#a21d48;font-size:12px}.feature-tree button:focus-visible,.feature-tree summary:focus-visible{outline:2px solid #db2777;outline-offset:2px}
     @media(prefers-color-scheme:dark){:host{--canvas:#211e26;--field:#2b2731;--line:#423a49;--muted:#b2a7bb;color:#eae3ef;color-scheme:dark}.choice:has(:checked),.feature-selected button{background:#482338;border-color:#a24d71;color:#ffafcf}#error{color:#ffafc8}}
     @media(max-width:480px){main{padding:12px}header,footer{padding:11px 12px}#preview{height:120px}}
   </style>
   <button id="launch" type="button" hidden aria-label="发布这张图片到 Gallery"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg>发布</button>
   <dialog aria-labelledby="heading"><header><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><h2 id="heading">发布到 Gallery</h2><button id="close" type="button" aria-label="关闭">×</button></header>
-  <main><img id="preview" alt="待发布图片" referrerpolicy="no-referrer"><form id="form"><label><span class="caption">标题</span><input id="title" required maxlength="200" autocomplete="off"></label><div id="classification"></div><section id="identity-editor" hidden aria-labelledby="identity-heading"><h3 id="identity-heading"></h3><label><span class="caption">名称</span><input id="identity-name" maxlength="80" autocomplete="off"></label><label><span class="caption">链接标识</span><input id="identity-slug" maxlength="80" autocomplete="off" spellcheck="false"></label><label id="identity-parent-field"><span id="identity-parent-label" class="caption">所属作品</span><select id="identity-parent"></select></label><p class="muted">保存后会加入 Gallery 全站目录，需要分类读取和分类治理权限。<a href="https://gallery.yuelili.com/manage/classification" target="_blank" rel="noopener noreferrer">管理目录</a></p><div id="identity-error" role="alert"></div><div class="identity-actions"><button id="identity-cancel" type="button">取消</button><button id="identity-save" type="button">保存并选中</button></div></section><label><span class="caption">标签<span class="hint">逗号分隔</span></span><input id="tags" autocomplete="off"></label><label><span class="caption">说明</span><textarea id="description" maxlength="4000" rows="2"></textarea></label><label><span class="caption">来源页面</span><input id="source" type="url" autocomplete="off"></label><label class="inline"><input id="remember" type="checkbox" checked>记住本次分类</label><p class="muted">发布后在后台上传、审核并公开。刷新、离开或关闭本页会中断任务。需要令牌具有投稿、上传、读取自己的投稿和审核权限。</p></form>
+  <main><img id="preview" alt="待发布图片" referrerpolicy="no-referrer"><form id="form"><label><span class="caption">标题</span><input id="title" required maxlength="200" autocomplete="off"></label><div id="classification"></div><section id="identity-editor" hidden aria-labelledby="identity-heading"><h3 id="identity-heading"></h3><label><span class="caption">名称</span><input id="identity-name" maxlength="80" autocomplete="off"></label><label><span class="caption">链接标识</span><input id="identity-slug" maxlength="80" autocomplete="off" spellcheck="false"></label><label id="identity-parent-field"><span id="identity-parent-label" class="caption">所属游戏</span><select id="identity-parent"></select></label><p class="muted">保存后会加入 Gallery 全站目录，需要分类读取和分类治理权限。<a href="https://gallery.yuelili.com/manage/classification" target="_blank" rel="noopener noreferrer">管理目录</a></p><div id="identity-error" role="alert"></div><div class="identity-actions"><button id="identity-cancel" type="button">取消</button><button id="identity-save" type="button">保存并选中</button></div></section><label><span class="caption">标签<span class="hint">逗号分隔</span></span><input id="tags" autocomplete="off"></label><label><span class="caption">说明</span><textarea id="description" maxlength="4000" rows="2"></textarea></label><label><span class="caption">来源页面</span><input id="source" type="url" autocomplete="off"></label><label class="inline"><input id="remember" type="checkbox" checked>记住本次分类</label><p class="muted">发布后在后台上传、审核并公开。刷新、离开或关闭本页会中断任务。需要令牌具有投稿、上传、读取自己的投稿和审核权限。</p></form>
   <details id="settings"><summary>开发者令牌</summary><label><input id="key" type="password" autocomplete="off" placeholder="粘贴 Gallery 的 pat_ 令牌" aria-label="Gallery 开发者令牌"></label><button id="save-key" type="button">保存令牌</button><button id="forget-key" type="button">清除</button><p class="muted"><a href="https://account.yuelili.com/developer-tokens" target="_blank" rel="noopener noreferrer">账户中心</a> → 月离图库</p></details><div id="error" role="alert"></div><div id="result" role="status"></div></main><footer><span id="progress" role="status">确认图片和分类后发布</span><button id="publish" type="button">发布</button></footer></dialog>
   <button id="tasks-toggle" type="button" hidden aria-label="查看发布任务" aria-controls="tasks-panel" aria-expanded="false">发布任务</button>
   <aside id="tasks-panel" hidden aria-label="发布任务"><header><h2>发布任务</h2><button id="tasks-close" type="button" aria-label="关闭发布任务">×</button></header><div id="task-list"></div></aside>`;
@@ -265,21 +265,66 @@
         group(facet.name, 'facet:' + facet.id, facet.values, selected, facet.maxValues === 1 && facet.minValues > 0, facet.minValues ? `至少 ${facet.minValues} 项` : '可选', { kind: 'facet_value', facetId: facet.id });
         continue;
       }
-      const tree = group(facet.name, 'facet:' + facet.id, [], selected, false, '可选');
-      addButton(tree.legend, '作品', { kind: 'facet_value', facetId: facet.id, workRoot: true });
-      addButton(tree.legend, '角色', { kind: 'facet_value', facetId: facet.id, requiresParent: true });
-      tree.choices.className = 'work-tree';
-      for (const work of facet.values.filter(item => !item.parentId)) {
-        const family = document.createElement('div'), heading = document.createElement('div'), children = document.createElement('div');
-        family.className = 'work-family'; family.setAttribute('role', 'group'); family.setAttribute('aria-label', work.name); heading.className = 'choices'; children.className = 'choices work-children';
-        choice(heading, work, 'facet:' + facet.id, selected, false); family.append(heading);
-        function appendChildren(parent) {
-          for (const value of facet.values.filter(item => item.parentId === parent.id)) { choice(children, value, 'facet:' + facet.id, selected, false); appendChildren(value); }
+      const field = 'facet:' + facet.id;
+      const containers = new Set(['independent-characters', 'unassigned-characters']);
+      const games = facet.values.filter(item => !item.parentId && !containers.has(item.slug));
+      const characters = facet.values.filter(item => item.parentId);
+      const game = group('游戏', field, games, selected, false, '可选', { kind: 'facet_value', facetId: facet.id, workRoot: true });
+      const character = group('角色', field, characters, selected, false, '可直接选', { kind: 'facet_value', facetId: facet.id, requiresParent: true });
+      const existing = facet.values.filter(item => containers.has(item.slug) && selected.includes(item.id));
+      if (existing.length) group('角色分组', field, existing, selected, false);
+      const associated = document.createElement('p');
+      associated.className = 'muted work-selection'; associated.setAttribute('role', 'status');
+      character.field.append(associated);
+      const byId = new Map(facet.values.map(node => [node.id, node]));
+      function selectedGames() {
+        const roots = new Set();
+        for (const id of values(field)) {
+          let value = byId.get(id);
+          const visited = new Set();
+          while (value?.parentId && !visited.has(value.id)) {
+            visited.add(value.id);
+            value = byId.get(value.parentId);
+          }
+          if (value && !value.parentId && !containers.has(value.slug)) roots.add(value.id);
         }
-        appendChildren(work);
-        if (children.childNodes.length) family.append(children);
-        tree.choices.append(family);
+        return games.filter(item => roots.has(item.id));
       }
+      function showGames() {
+        const inferred = selectedGames().filter(node => !values(field).includes(node.id));
+        associated.textContent = inferred.length ? '已随角色关联' + inferred.map(node => node.name).join('、') + '，无需再选游戏。' : '';
+      }
+      const search = document.createElement('input');
+      search.type = 'search'; search.className = 'work-search'; search.placeholder = '搜索游戏或角色';
+      search.setAttribute('aria-label', search.placeholder);
+      search.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+      game.field.before(search);
+      const inputs = [...game.choices.querySelectorAll('input'), ...character.choices.querySelectorAll('input')];
+      function filterWorks() {
+        const term = search.value.trim().toLocaleLowerCase();
+        for (const input of inputs) {
+          const node = byId.get(input.value);
+          input.parentElement.hidden = !input.checked && !(node.name + ' ' + node.slug).toLocaleLowerCase().includes(term);
+        }
+        const any = inputs.some(input => !input.parentElement.hidden);
+        for (const section of [game, character]) {
+          section.field.hidden = !!term && any && ![...section.choices.querySelectorAll('input')].some(input => !input.parentElement.hidden);
+        }
+      }
+      search.addEventListener('input', filterWorks);
+      for (const input of inputs) input.addEventListener('change', () => {
+        if (input.checked && values(field).length > facet.maxValues) {
+          input.checked = false; associated.textContent = '游戏和角色合计最多 ' + facet.maxValues + ' 项，请先移除已选项。'; return;
+        }
+        if (input.checked && selectedGames().length && !values('category').length) {
+          const category = options.categories.find(node => node.slug === 'game');
+          const radio = [...container.querySelectorAll('input[name="category"]')].find(node => node.value === category?.id);
+          if (radio) radio.checked = true;
+        }
+        filterWorks();
+        showGames();
+      });
+      showGames();
     }
   }
   function values(name) { return [...$('form').querySelectorAll('input:checked')].filter(input => input.name === name).map(input => input.value); }
@@ -302,8 +347,8 @@
     parentSelect.replaceChildren();
     const nodes = creation.kind === 'category' ? options.categories : options.facets.find(facet => facet.id === creation.facetId)?.values || [];
     parentField.hidden = Boolean(creation.workRoot);
-    $('identity-parent-label').textContent = creation.featureValue ? '所属分组' : creation.requiresParent ? '所属作品' : '父级';
-    const empty = document.createElement('option'); empty.value = ''; empty.textContent = creation.featureValue ? '请选择特征分组' : creation.requiresParent ? '请选择作品或角色分组' : '顶级'; parentSelect.append(empty);
+    $('identity-parent-label').textContent = creation.featureValue ? '所属分组' : creation.requiresParent ? '所属游戏' : '父级';
+    const empty = document.createElement('option'); empty.value = ''; empty.textContent = creation.featureValue ? '请选择特征分组' : creation.requiresParent ? '请选择游戏或角色分组' : '顶级'; parentSelect.append(empty);
     for (const node of nodes.filter(item => creation.featureValue ? nodes.some(child => child.parentId === item.id) : !creation.requiresParent || !item.parentId)) {
       const item = document.createElement('option'); item.value = node.id; item.textContent = node.name; parentSelect.append(item);
     }
@@ -320,7 +365,7 @@
     $('identity-error').textContent = '';
     const name = $('identity-name').value.trim(), slug = $('identity-slug').value.trim().toLowerCase();
     const parentId = draft.workRoot ? '' : $('identity-parent').value;
-    if (draft.requiresParent && !parentId) { $('identity-error').textContent = draft.featureValue ? '请选择特征所属分组。' : '请选择所属作品；没有所属作品的选“独立角色”，出处不明确的选“待归属角色”。'; return; }
+    if (draft.requiresParent && !parentId) { $('identity-error').textContent = draft.featureValue ? '请选择特征所属分组。' : '请选择游戏。原创角色可选“独立角色”，不确定时选“待归属角色”。'; return; }
     if (!name || [...name].length > 80 || !slug || [...slug].length > 80 || /[\s/?#]/.test(slug)) { $('identity-error').textContent = '请填写名称和有效的链接标识，均不超过 80 字；标识不能含空格、/、? 或 #。'; return; }
     if (!GM_getValue('gallery-key', '').startsWith('pat_')) { $('settings').open = true; $('identity-error').textContent = '请先保存有分类治理权限的 Gallery 令牌。'; return; }
     const selection = currentChoices();

@@ -24,6 +24,8 @@ type Store interface {
 	ClassificationSnapshot(context.Context) (classification.Snapshot, error)
 	ClassificationTagMatches(context.Context, []classification.TagLookupRequest) ([]classification.TagMatch, string, error)
 	ClassificationCandidateCounts(context.Context, model.ImageQuery, []classification.CandidateCountGroupRequest) ([]classification.CandidateCountGroup, string, error)
+	FeatureCandidates(context.Context, model.ImageQuery, classification.FilterPlan) ([]model.FeatureOption, error)
+	FeatureTerms(context.Context) ([]model.FeatureTerm, error)
 	PublicTagCandidates(context.Context, model.ImageQuery, classification.FilterPlan, int) ([]model.TagCandidate, error)
 	ClassificationGovernanceImpacts(context.Context, []classification.ImpactRequest) ([]classification.ReferenceImpact, string, error)
 	ExecuteClassificationGovernance(context.Context, string, classification.GovernFactRequest, classification.GovernancePlan) (uint64, error)

@@ -42,6 +42,10 @@ type GetSubmissionOptionsRes struct {
 }
 
 type ListImagesReq struct {
+	Grouped     bool   `p:"grouped"`
+	Features    string `p:"features"`
+	Exclude     string `p:"exclude"`
+	SamePerson  bool   `p:"samePerson"`
 	Orientation string `p:"orientation"`
 	MinLongEdge int    `p:"minLongEdge"`
 	MatchAll    bool   `p:"matchAll"`

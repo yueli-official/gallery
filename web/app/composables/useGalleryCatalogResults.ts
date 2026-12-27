@@ -1,10 +1,10 @@
 import type { GalleryImagePage, GalleryClassificationNode } from "~/types/gallery";
 import type { GalleryCatalogRequest } from "~/utils/catalog";
 
-type Directory = Pick<GalleryImagePage, "categories" | "facets" | "tags">;
+type Directory = Pick<GalleryImagePage, "categories" | "facets" | "tags" | "features">;
 
-function directoryFrom({ categories, facets, tags }: GalleryImagePage): Directory {
-  return { categories, facets, tags };
+function directoryFrom({ categories, facets, tags, features }: GalleryImagePage): Directory {
+  return { categories, facets, tags, features };
 }
 
 // Counts are scoped to the active query. The names and order come from the
@@ -38,13 +38,15 @@ export async function useGalleryCatalogResults(request: Ref<GalleryCatalogReques
   watch(listing, value => { index = value?.base; }, { immediate: true, flush: "sync" });
   const data = computed(() => listing.value?.page);
   const directory = computed<Directory>(() => {
-    if (!listing.value) return { categories: [], facets: [], tags: [] };
+    if (!listing.value) return { categories: [], facets: [], tags: [], features: [] };
     const { base, page } = listing.value;
     if (!filtered.value) return base;
+    const features = new Map(page.features.map(term => [term.key, term.count]));
     const facets = new Map(page.facets.map(group => [group.id, group.values]));
     // Popular tags are capped. Include tags surfaced by a narrower selection.
     const tags = new Map([...base.tags, ...page.tags].map(tag => [tag.id, tag]));
     return {
+      features: base.features.map(term => ({ ...term, count: features.get(term.key) ?? 0 })),
       categories: withCounts(base.categories, page.categories),
       facets: base.facets.map(group => ({
         ...group,

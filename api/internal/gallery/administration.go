@@ -40,6 +40,9 @@ func (s *Service) AdminImages(ctx context.Context, query model.AdminImageQuery) 
 	if !oneOf(query.SortOrder, "asc", "desc") {
 		return nil, galleryerr.Validation("sortOrder", "sort order must be asc or desc")
 	}
+	if !oneOf(query.AnnotationStatus, "", "unmarked", "review", "marked", "edited") {
+		return nil, galleryerr.Validation("annotationStatus", "invalid annotation state")
+	}
 	query.ProcessingState = strings.TrimSpace(query.ProcessingState)
 	query.ReviewState = strings.TrimSpace(query.ReviewState)
 	query.PublicationState = strings.TrimSpace(query.PublicationState)

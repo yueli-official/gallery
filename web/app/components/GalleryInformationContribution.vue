@@ -106,9 +106,9 @@ async function submit() {
           <USkeleton v-if="loading && !options" class="h-20 rounded-lg" />
           <fieldset v-else-if="options" class="space-y-4 border-t border-default pt-4" :disabled="busy">
             <UFormField label="主分类"><USelectMenu v-model="form.primaryCategoryId" :items="options.categories.map(node => ({ label: classificationPath(node, options!.categories), value: node.id }))" value-key="value" aria-label="建议主分类" class="w-full" /></UFormField>
-            <UFormField v-for="group in options.facets" :key="group.id" :label="group.name">
+            <UFormField v-for="group in options.facets" :key="group.id" :label="group.slug === 'work' ? undefined : group.name">
               <GalleryFeatureChoices v-if="group.slug === 'image-features'" :nodes="group.values" :selected-ids="form.facets[group.id] || []" @select="toggleFacet(group, $event.id)" />
-              <GalleryWorkChoices v-else-if="group.slug === 'work'" :nodes="group.values" :selected-ids="form.facets[group.id] || []" @select="toggleFacet(group, $event.id)" />
+              <GalleryWorkChoices v-else-if="group.slug === 'work'" :limit="group.maxValues" :nodes="group.values" :selected-ids="form.facets[group.id] || []" @select="toggleFacet(group, $event.id)" />
               <USelectMenu v-else v-model="form.facets[group.id]" :items="group.values.map(node => ({ label: classificationPath(node, group.values), value: node.id }))" multiple value-key="value" class="w-full" />
             </UFormField>
           </fieldset>

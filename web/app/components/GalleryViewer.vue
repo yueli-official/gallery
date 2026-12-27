@@ -4,6 +4,7 @@ import type {
   GalleryImageCard,
   GalleryRelatedImage,
 } from "~/types/gallery";
+import { assignedWorkValues, workKind } from "~/utils/work-choices";
 import type { ViewerNavigationSession } from "~/utils/viewerSequence";
 
 const props = withDefaults(
@@ -249,7 +250,11 @@ onBeforeUnmount(() => {
 
 const router = useRouter();
 const { data: classificationOptions } = await useFetch<import("~/types/gallery").GallerySubmissionOptions>("/api/gallery/submission-options");
-const assignedGroups = computed(() => (classificationOptions.value?.facets || []).map(group => ({ group, values: group.values.filter(node => image.value?.facets.some(item => item.facetId === group.id && item.valueId === node.id)) })).filter(item => item.values.length));
+const assignedGroups = computed(() => (classificationOptions.value?.facets ?? []).map(group => {
+  const ids = image.value?.facets.filter(item => item.facetId === group.id).map(item => item.valueId) ?? [];
+  const values = group.slug === "work" ? assignedWorkValues(group.values, ids) : group.values.filter(node => ids.includes(node.id));
+  return { group, values };
+}).filter(item => item.values.length));
 const category = computed(() => classificationOptions.value?.categories.find(node => node.slug === image.value?.primaryCategorySlug));
 const relatedBrowse = computed(() => {
   for (const slug of ["work"]) {
@@ -287,7 +292,17 @@ watch(infoOpen, open => {
 watch(() => image.value?.id, () => {
   factsFailed.value = false;
 });
-function facetLink(slug:string,value:string){void router.push({path:"/images",query:{facets:`${slug}:${value}`}});}
+function facetLink(slug: string, value: string) {
+  const query = slug === "image-features" ? { features: value } : { facets: `${slug}:${value}` };
+  void router.push({ path: "/images", query });
+}
+
+function subjectLabel(slot: number, position: string) {
+  if (!slot) return "整图特征";
+  if (position === "主位") return "人物特征";
+  const positions: Record<string, string> = { 左: "左侧", 右: "右侧", 前: "前方", 后: "后方", 中: "中间" };
+  return `人物 ${slot} · ${positions[position] ?? position}`;
+}
 function gcd(a:number,b:number):number {while(b){const n=a%b;a=b;b=n;}return a||1;}
 const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.value.width,image.value.height);return `${image.value.width/divisor}:${image.value.height/divisor}`;});
 </script>
@@ -348,9 +363,21 @@ const ratio = computed(()=>{if(!image.value)return "";const divisor=gcd(image.va
         <template #body>
           <div class="detail-information">
             <p v-if="image.description" class="description">{{ image.description }}</p>
-            <section v-if="category || assignedGroups.length" class="detail-taxonomy" aria-label="分类、作品与角色">
+            <section v-if="category || assignedGroups.length" class="detail-taxonomy" aria-label="分类、游戏与角色">
       <GalleryVisualChoice v-if="category" :node="category" kind="category" compact :aria-label="`分类：${category.name}`" :title="`分类：${category.name}`" @select="void router.push({path:'/images',query:{categories:category.slug}})" />
-      <template v-for="item in assignedGroups" :key="item.group.id"><GalleryVisualChoice v-for="node in item.values" :key="node.id" :node="node" compact :aria-label="`${item.group.name}：${node.name}`" :title="`${item.group.name}：${node.name}`" @select="facetLink(item.group.slug,node.slug)" /></template>
+      <template v-for="item in assignedGroups" :key="item.group.id"><GalleryVisualChoice v-for="node in item.values" :key="node.id" :node="node" compact :aria-label="`${item.group.slug === 'work' ? workKind(node) : item.group.name}：${node.name}`" :title="`${item.group.slug === 'work' ? workKind(node) : item.group.name}：${node.name}`" @select="facetLink(item.group.slug,node.slug)" /></template>
+     </section>
+     <section v-if="image.annotations.length" class="grid min-w-0 gap-2" aria-label="图片特征">
+       <details v-for="part in image.annotations" :key="part.slot" class="rounded-md border border-default">
+         <summary class="cursor-pointer px-3 py-2 text-sm font-medium">
+           {{ subjectLabel(part.slot, part.position) }}
+           <span class="ml-1 text-xs font-normal text-muted">{{ part.terms.length }} 项</span>
+         </summary>
+         <div class="flex flex-wrap gap-1.5 px-3 pb-3">
+           <NuxtLink v-for="item in part.terms" :key="item.key" :to="{ path: '/images', query: { features: item.key } }"
+             class="rounded-md bg-elevated px-2 py-1 text-xs hover:text-primary">{{ item.name }}</NuxtLink>
+         </div>
+       </details>
      </section>
      <section class="detail-metadata-group"><h2>文件信息</h2><dl><div><dt>分辨率</dt><dd>{{ image.width }} × {{ image.height }}</dd></div><div><dt>比例</dt><dd>{{ ratio }}</dd></div><template v-if="fileFacts"><div><dt>格式</dt><dd>{{ fileFacts.mime.replace('image/','').toUpperCase() }}</dd></div><div><dt>文件大小</dt><dd>{{ (fileFacts.sizeBytes/1024/1024).toFixed(2) }} MiB</dd></div></template></dl><p v-if="factsFailed" class="detail-facts-error">文件信息未能读取 <button type="button" @click="loadFacts">重试</button></p></section>
      <section v-if="image.tags.length" class="detail-metadata-group"><h2>标签</h2><div v-if="image.tags.length" class="detail-tags mb-2"><NuxtLink v-for="tag in image.tags" :key="tag" :to="{path:'/images',query:{tag}}">{{ tag }}</NuxtLink></div></section>

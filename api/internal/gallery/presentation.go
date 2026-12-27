@@ -155,12 +155,16 @@ func (s *Service) SaveFilter(ctx context.Context, owner string, input model.Save
 		return nil, galleryerr.Validation("name", "enter a name up to 60 characters")
 	}
 	q := input.Query
-	if len(q.Search)+len(q.Categories)+len(q.Facets)+len(q.Tag) > 8192 {
+	if len(q.Search)+len(q.Categories)+len(q.Facets)+len(q.Tag)+len(q.Features)+len(q.Exclude) > 8192 {
 		return nil, galleryerr.Validation("query", "filter is too large")
 	}
 	// Reuse the real public query validation; stale/invalid references cannot be
 	// saved as apparently executable filters.
-	_, err := s.Images(ctx, model.ImageQuery{Search: q.Search, CategoryRefs: csvRefs(q.Categories), FacetRefs: csvRefs(q.Facets), Tag: q.Tag, MatchAll: q.MatchAll, Orientation: q.Orientation, MinLongEdge: q.MinLongEdge})
+	_, err := s.Images(ctx, model.ImageQuery{
+		Search: q.Search, CategoryRefs: csvRefs(q.Categories), FacetRefs: csvRefs(q.Facets), Tag: q.Tag,
+		MatchAll: q.MatchAll, Grouped: q.Grouped, Orientation: q.Orientation, MinLongEdge: q.MinLongEdge,
+		FeatureFilter: model.FeatureFilter{Include: csvRefs(q.Features), Exclude: csvRefs(q.Exclude), SamePerson: q.SamePerson},
+	})
 	if err != nil {
 		return nil, err
 	}

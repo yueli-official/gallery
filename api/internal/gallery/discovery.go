@@ -328,38 +328,14 @@ func (s *Service) Images(ctx context.Context, query model.ImageQuery) (*model.Im
 		return nil, err
 	}
 	discoverRequest.CandidateProjection = classification.CandidateProjectionAvailable
-	featuresID := ""
-	if len(discoverRequest.Facets) > 0 {
-		facets, projectionErr := activeFacetCandidates(catalog)
-		if projectionErr != nil {
-			return nil, projectionErr
-		}
-		for _, facet := range facets {
-			if facet.Slug == imageFeaturesSlug {
-				featuresID = facet.ID
-			}
-		}
-	}
-	query.ConjunctiveFacetOwner = featuresID
-	for _, filter := range discoverRequest.Facets {
-		if query.MatchAll || filter.Facet.Value == imageFeaturesSlug || (featuresID != "" && filter.Facet.Value == featuresID) {
-			for _, reference := range filter.Values {
-				p := catalog.Discover(classification.DiscoverRequest{PolicyKey: "gallery.image.public", Facets: []classification.FacetFilter{{Facet: filter.Facet, Values: []classification.Reference{reference}}}})
-				facts := p.FactRequest()
-				resolved := p.Complete(classification.DiscoverFacts{CatalogRevision: facts.CatalogRevision, RequestToken: facts.RequestToken})
-				if resolved.Outcome != classification.OutcomeAccepted {
-					return nil, classificationValidation(resolved.Diagnostics)
-				}
-				for _, group := range resolved.FilterPlan.Groups {
-					if group.Kind == classification.FilterGroupFacet {
-						query.RequiredFacetGroups = append(query.RequiredFacetGroups, model.ImageFacetMatchGroup{OwnerID: group.OwnerID, ValueIDs: group.ValueIDs})
-					}
-				}
-			}
-		}
-	}
 	preparation := catalog.Discover(discoverRequest)
 	factRequest := preparation.FactRequest()
+	if err := compileFacetGroups(catalog, discoverRequest, factRequest.CountGroups, &query); err != nil {
+		return nil, err
+	}
+	if err := s.compileFeatures(ctx, &query); err != nil {
+		return nil, err
+	}
 	countGroups, freshnessToken, err := s.store.ClassificationCandidateCounts(ctx, query, factRequest.CountGroups)
 	if err != nil {
 		return nil, err
@@ -379,10 +355,14 @@ func (s *Service) Images(ctx context.Context, query model.ImageQuery) (*model.Im
 			Items: []model.ImageCard{}, Page: query.Page, PageSize: query.PageSize,
 			Diagnostics: diagnostics,
 			Categories:  categoryCandidates(discovery.Candidates.Categories), Facets: facetCandidates(discovery.Candidates.Facets),
-			Tags: []model.TagCandidate{},
+			Tags: []model.TagCandidate{}, Features: []model.FeatureOption{},
 		}, nil
 	}
 	tags, err := s.store.PublicTagCandidates(ctx, query, discovery.FilterPlan, 24)
+	if err != nil {
+		return nil, err
+	}
+	features, err := s.store.FeatureCandidates(ctx, query, discovery.FilterPlan)
 	if err != nil {
 		return nil, err
 	}
@@ -400,7 +380,7 @@ func (s *Service) Images(ctx context.Context, query model.ImageQuery) (*model.Im
 		pages = int(math.Ceil(float64(total) / float64(query.PageSize)))
 	}
 	return &model.ImagePage{
-		Items: nonNilCards(items), Page: query.Page, PageSize: query.PageSize,
+		Features: features, Items: nonNilCards(items), Page: query.Page, PageSize: query.PageSize,
 		Total: total, TotalPages: pages, Diagnostics: diagnostics,
 		Categories: categoryCandidates(discovery.Candidates.Categories), Facets: facetCandidates(discovery.Candidates.Facets),
 		Tags: nonNilTagCandidates(tags),

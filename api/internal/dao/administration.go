@@ -65,7 +65,12 @@ func (p *PG) AdminImages(ctx context.Context, input model.AdminImageQuery) ([]mo
 	where := []string{"i.review_state IN ('approved', 'not_required')"}
 	args := []any{}
 	if input.Search != "" {
-		where, args = append(where, "(i.title ILIKE ? OR i.description ILIKE ? OR i.alt_text ILIKE ?)"), append(args, "%"+input.Search+"%", "%"+input.Search+"%", "%"+input.Search+"%")
+		term := "%" + input.Search + "%"
+		where, args = append(where, "(i.title ILIKE ? OR i.description ILIKE ? OR i.alt_text ILIKE ? OR "+taxonomySearch+")"), append(args, term, term, term, term, term, term, term)
+	}
+	if input.AnnotationStatus != "" {
+		where = append(where, `COALESCE((SELECT c.status FROM gallery_current_annotations c WHERE c.image_id=i.id),'unmarked')=?`)
+		args = append(args, input.AnnotationStatus)
 	}
 	if input.ProcessingState != "" {
 		where, args = append(where, "i.processing_state = ?"), append(args, input.ProcessingState)
@@ -83,7 +88,11 @@ func (p *PG) AdminImages(ctx context.Context, input model.AdminImageQuery) ([]mo
 		where, args = append(where, "EXISTS (SELECT 1 FROM gallery_image_category_assignments category_assignment WHERE category_assignment.image_id = i.id AND category_assignment.category_id = ?::uuid)"), append(args, input.CategoryID)
 	}
 	if input.FacetValueID != "" {
-		where, args = append(where, "EXISTS (SELECT 1 FROM gallery_image_facet_assignments facet_assignment WHERE facet_assignment.image_id = i.id AND facet_assignment.facet_value_id = ?::uuid)"), append(args, input.FacetValueID)
+		where, args = append(where, `i.id IN (
+			WITH RECURSIVE family(id) AS (
+				SELECT ?::uuid UNION SELECT child.id FROM gallery_facet_values child JOIN family ON child.parent_id=family.id
+			)
+			SELECT a.image_id FROM family JOIN gallery_image_facet_assignments a ON a.facet_value_id=family.id)`), append(args, input.FacetValueID)
 	}
 	predicate := strings.Join(where, " AND ")
 	count, err := p.db.GetValue(ctx, `SELECT COUNT(*) FROM gallery_images i WHERE `+predicate, args...)

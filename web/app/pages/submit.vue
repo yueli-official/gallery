@@ -4,14 +4,15 @@ import { FailureNotice } from "@yueli/ui/feedback/pattern";
 import type { GallerySubmissionOptions } from "~/types/gallery";
 import type { GallerySubmissionEditor } from "~/types/submission-editor";
 import { GALLERY_UPLOAD_ACCEPT, GALLERY_UPLOAD_BATCH_LIMIT, GALLERY_UPLOAD_FORMAT_LABEL } from "~/utils/galleryUpload";
-import { applyGallerySubmissionDefaults } from "~/utils/gallerySubmissionBatch";
+import { inferredGameCategory } from "~/utils/work-choices";
+import { applyGallerySubmissionDefaults, mergeSubmissionFacets } from "~/utils/gallerySubmissionBatch";
 import type { GalleryQueueItem } from "~/composables/useGallerySubmissionQueue";
 
 const { loggedIn, login } = useAuth();
 const { isAdministrator } = useGalleryMe();
 const {
   queue, defaults, editingId, batch, running, adding, errors, counts, summary, draft,
-  terminal, addFiles, removeItem, clearFinished, restartDraft, run: start,
+  terminal, addFiles, rememberDefaults, removeItem, clearFinished, restartDraft, run: start,
 } = useGallerySubmissionQueue();
 const { data: options, error: optionsError, refresh: refreshOptions } = await useFetch<GallerySubmissionOptions>("/api/gallery/submission-options");
 const submissionsOpen = computed(() => Boolean(options.value && (loggedIn.value
@@ -78,12 +79,28 @@ function drop(event: DragEvent) {
   void addFiles([...(event.dataTransfer?.files ?? [])], batchLimit.value);
 }
 
+const batchError = ref("");
+watch(batch, () => { batchError.value = ""; });
+watch(() => defaults.value.facetValues, () => { batchError.value = ""; }, { deep: true });
 function applyDefaults() {
-  for (const item of queue.value) {
-    if (terminal(item)) continue;
-    applyGallerySubmissionDefaults(item, defaults.value);
-    item.facetValues = structuredClone(toRaw(defaults.value.facetValues));
+  if (!options.value) return;
+  const updates = queue.value.filter(item => !terminal(item)).map(item => ({
+    item, facets: mergeSubmissionFacets(item.facetValues, defaults.value.facetValues, options.value!.facets),
+  }));
+  const overflow = updates.find(update => !update.facets);
+  if (overflow) {
+    batchError.value = `「${overflow.item.title}」的游戏和角色合计超出上限，请减少选项后再应用。`;
+    return;
   }
+  batchError.value = "";
+  const work = options.value.facets.find(group => group.slug === "work");
+  const inferredCategory = work && inferredGameCategory(work.values, defaults.value.facetValues[work.id] ?? [], options.value.categories);
+  for (const { item, facets } of updates) {
+    applyGallerySubmissionDefaults(item, defaults.value);
+    if (!item.primaryCategoryId && inferredCategory) item.primaryCategoryId = inferredCategory;
+    item.facetValues = facets!;
+  }
+  rememberDefaults(inferredCategory || "");
   batch.value = false;
 }
 
@@ -123,7 +140,16 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
       :stage="`${stageLabels[item.stage]}失败`" />
     </article></div>
    </section>
-   <aside v-if="queue.length" class="submission-inspector"><div class="submission-inspector-heading"><h2>{{ batch ? '批量设置' : '图片信息' }}</h2><UButton v-if="batch" label="返回逐张编辑" color="neutral" variant="ghost" size="xs" @click="void (batch=false)" /><span v-else-if="focused">{{ queue.indexOf(focused)+1 }} / {{ queue.length }}</span></div><p v-if="batch" class="submission-help">批量设置会覆盖待提交图片的对应字段。</p><GallerySubmissionFields v-if="batch" v-model="defaults" :options="options" :disabled="busy" batch /><GallerySubmissionFields v-else-if="focused" v-model="focusedModel" :options="options" :disabled="busy||terminal(focused)" /><UButton v-if="batch" label="应用到待提交图片" variant="outline" block class="mt-4" :disabled="busy" @click="applyDefaults" /></aside>
+   <aside v-if="queue.length" class="submission-inspector">
+    <div class="submission-inspector-heading">
+     <h2>{{ batch ? '批量设置' : '图片信息' }}</h2>
+     <UButton v-if="batch" label="返回逐张编辑" color="neutral" variant="ghost" size="xs" @click="batch = false" />
+     <span v-else-if="focused">{{ queue.indexOf(focused) + 1 }} / {{ queue.length }}</span>
+    </div>
+    <p v-if="batch" class="submission-help">只替换已填写的项目。游戏和角色分别应用，留空保留各图原值。</p>
+    <GallerySubmissionFields v-if="batch" v-model="defaults" :options="options" :disabled="busy" batch />
+    <GallerySubmissionFields v-else-if="focused" :key="focused.id" v-model="focusedModel" :options="options" :disabled="busy || terminal(focused)" />
+   </aside>
   </div>
   <footer class="submission-footer">
     <div role="status">
@@ -131,14 +157,17 @@ useSeoMeta({title:"投稿图片 · 月离图库",robots:"noindex,follow"});
         <p>{{ summary }}</p>
         <NuxtLink v-if="(counts.completed || counts.failed || counts.duplicate) && !running" to="/submissions" class="text-xs text-primary hover:underline">查看我的投稿</NuxtLink>
       </div>
-      <small v-if="busy">可以在站内看图，请先别关闭或刷新。</small>
+      <small v-if="batch && batchError" role="alert" class="!text-error">{{ batchError }}</small>
+      <small v-else-if="batch">应用后可逐张检查再提交。</small>
+      <small v-else-if="busy">可以在站内看图，请先别关闭或刷新。</small>
       <small v-else-if="!validMetadata.ready || !validMetadata.failed">请补全标题、分类和必填项。</small>
       <small v-else-if="counts.ready || counts.failed">刷新或关闭会丢失未提交的内容。</small>
       <small v-else-if="counts.completed">可以关闭页面，预览会在后台生成。</small>
       <small v-else-if="counts.duplicate">已有投稿记录，无需重复提交。</small>
     </div>
     <div class="submission-submit-actions">
-      <UButton v-if="running" label="正在投稿" loading />
+      <UButton v-if="batch" label="应用到待提交图片" :disabled="busy || Boolean(optionsError)" @click="applyDefaults" />
+      <UButton v-else-if="running" label="正在投稿" loading />
       <template v-else>
         <UButton v-if="counts.failed" :label="`重试 ${counts.failed} 张`" color="neutral" variant="outline" :disabled="adding || draft.resetRequired.value || !validMetadata.failed || Boolean(optionsError)" @click="run('failed')" />
         <UButton v-if="counts.ready || !queue.length" :label="counts.ready ? `提交 ${counts.ready} 张` : '提交'" icon="i-tabler-upload" :disabled="adding || !counts.ready || !validMetadata.ready || Boolean(optionsError)" @click="run('ready')" />

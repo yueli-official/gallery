@@ -61,6 +61,12 @@ function createQueue() {
   const build = useRuntimeConfig().public.diagnosticsBuild;
   const queue = ref<GalleryQueueItem[]>([]);
   const defaults = ref(emptyFields());
+  // Adding files should only inherit settings that were actually applied.
+  let appliedDefaults = emptyFields();
+  function rememberDefaults(inferredCategory: string) {
+    appliedDefaults = structuredClone(toRaw(defaults.value));
+    appliedDefaults.primaryCategoryId ||= inferredCategory;
+  }
   const editingId = ref("");
   const batch = ref(false);
   const running = ref(false);
@@ -105,7 +111,7 @@ function createQueue() {
         }
         const id = galleryDraftKey();
         queue.value.push({
-          ...structuredClone(toRaw(defaults.value)), id, title: defaults.value.title.trim() || file.name.replace(/\.[^.]+$/, ""),
+          ...structuredClone(appliedDefaults), id, title: appliedDefaults.title.trim() || file.name.replace(/\.[^.]+$/, ""),
           file, previewUrl: URL.createObjectURL(file), customized: false, status: "ready", progress: 0,
           stage: "prepare", stageStarted: 0, failure: null, assetId: "",
         });
@@ -124,6 +130,7 @@ function createQueue() {
     if (editingId.value === id) editingId.value = queue.value[0]?.id || "";
     if (!queue.value.length) {
       defaults.value = emptyFields();
+      appliedDefaults = emptyFields();
       batch.value = false;
       errors.value = [];
       draft.restart();
@@ -246,6 +253,7 @@ function createQueue() {
     queue.value = [];
     editingId.value = "";
     defaults.value = emptyFields();
+    appliedDefaults = emptyFields();
     batch.value = false;
     errors.value = [];
     if (!running.value) draft.restart();
@@ -270,7 +278,7 @@ function createQueue() {
 
   return {
     queue, defaults, editingId, batch, running, adding, errors, counts, pending, summary, draft,
-    terminal, addFiles, removeItem, clearFinished, restartDraft, run,
+    terminal, addFiles, rememberDefaults, removeItem, clearFinished, restartDraft, run,
   };
 }
 

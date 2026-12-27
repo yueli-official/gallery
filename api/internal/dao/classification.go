@@ -195,6 +195,7 @@ func (p *PG) ClassificationCandidateCounts(ctx context.Context, input model.Imag
 		return []classification.CandidateCountGroup{}, "", nil
 	}
 	type candidatePayload struct {
+		Section     string   `json:"section"`
 		ValueID     string   `json:"value_id"`
 		MatchingIDs []string `json:"matching_ids"`
 	}
@@ -212,7 +213,7 @@ func (p *PG) ClassificationCandidateCounts(ctx context.Context, input model.Imag
 		for _, request := range requests {
 			payload := make([]candidatePayload, 0, len(request.Candidates))
 			for _, candidate := range request.Candidates {
-				payload = append(payload, candidatePayload{ValueID: candidate.ValueID, MatchingIDs: candidate.MatchingIDs})
+				payload = append(payload, candidatePayload{Section: input.FacetSections[candidate.ValueID], ValueID: candidate.ValueID, MatchingIDs: candidate.MatchingIDs})
 			}
 			encoded, err := json.Marshal(payload)
 			if err != nil {
@@ -223,40 +224,40 @@ func (p *PG) ClassificationCandidateCounts(ctx context.Context, input model.Imag
 				countInput.OmitFacetOwner = request.OwnerID
 			}
 			where, args := publicImagePredicates(countInput, request.OtherFilters)
-			assignmentPredicate := ""
+			var assignments string
 			switch request.Kind {
 			case classification.FilterGroupCategory:
-				assignmentPredicate = `EXISTS (
-                    SELECT 1
-                    FROM gallery_image_category_assignments assignment
-                    WHERE assignment.image_id = i.id
-                      AND assignment.category_id = ANY(candidate.matching_ids)
-                )`
+				assignments = "SELECT category_id AS value_id,image_id FROM gallery_image_category_assignments"
 			case classification.FilterGroupFacet:
-				assignmentPredicate = `EXISTS (
-                    SELECT 1
-                    FROM gallery_image_facet_assignments assignment
-                    WHERE assignment.image_id = i.id
-                      AND assignment.facet_value_id = ANY(candidate.matching_ids)
-                )`
+				assignments = "SELECT facet_value_id AS value_id,image_id FROM gallery_image_facet_assignments"
 			default:
 				return fmt.Errorf("unsupported gallery candidate group %q", request.Kind)
 			}
+			// Evaluate eligibility and full-text/annotation filters once per owner.
+			// Only the other sections of this same facet depend on the candidate.
+			sectionFilters := ""
+			for _, group := range input.RequiredFacetGroups {
+				if request.Kind != classification.FilterGroupFacet || group.OwnerID != request.OwnerID || group.KeepForCounts {
+					continue
+				}
+				sectionFilters += ` AND (c.section=? OR EXISTS (SELECT 1 FROM gallery_image_facet_assignments required_assignment
+				   WHERE required_assignment.image_id=a.image_id AND required_assignment.facet_value_id=ANY(?::uuid[])))`
+				args = append(args, group.Section, uuidArrayLiteral(group.ValueIDs))
+			}
 			query := `
 WITH candidates AS (
-    SELECT value_id::uuid AS value_id,
-           ARRAY(SELECT item::uuid FROM jsonb_array_elements_text(matching_ids) AS elements(item))::uuid[] AS matching_ids
-    FROM jsonb_to_recordset(?::jsonb) AS candidate(value_id text, matching_ids jsonb)
+    SELECT section, value_id::uuid AS value_id, matching_ids
+    FROM jsonb_to_recordset(?::jsonb) AS candidate(section text, value_id text, matching_ids jsonb)
+), eligible AS MATERIALIZED (
+    SELECT i.id FROM gallery_images i WHERE ` + strings.Join(where, " AND ") + `
 )
-SELECT candidate.value_id::text AS value_id,
-       (
-           SELECT COUNT(DISTINCT i.id)::bigint
-           FROM gallery_images i
-           WHERE ` + strings.Join(where, " AND ") + `
-             AND ` + assignmentPredicate + `
-       ) AS object_count
-FROM candidates candidate
-ORDER BY candidate.value_id`
+SELECT c.value_id::text AS value_id, COUNT(DISTINCT e.id)::bigint AS object_count
+FROM candidates c
+LEFT JOIN LATERAL jsonb_array_elements_text(c.matching_ids) m(id) ON TRUE
+LEFT JOIN (` + assignments + `) a ON a.value_id=m.id::uuid
+LEFT JOIN eligible e ON e.id=a.image_id` + sectionFilters + `
+GROUP BY c.value_id
+ORDER BY c.value_id`
 			queryArgs := append([]any{string(encoded)}, args...)
 			var rows []countRow
 			if err := tx.Raw(query, queryArgs...).Scan(&rows); err != nil {

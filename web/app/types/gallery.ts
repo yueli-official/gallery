@@ -63,7 +63,24 @@ export interface GalleryFacetAssignment {
   valueId: string;
 }
 
+export interface GalleryFeatureOption {
+  key: string;
+  name: string;
+  group: string;
+  tier: number;
+  aliases?: string[];
+  person?: boolean;
+  count: number;
+}
+
+export interface GalleryFeatureSubject {
+  slot: number;
+  position: string;
+  terms: { key: string; name: string; inferred?: boolean }[];
+}
+
 export interface GalleryImage extends GalleryImageCard {
+  annotations: GalleryFeatureSubject[];
   description: string;
   sourceUrl: string;
   focusX: number;
@@ -168,6 +185,7 @@ export interface GalleryFacet {
 }
 
 export interface GalleryImagePage {
+  features: GalleryFeatureOption[];
   items: GalleryImageCard[];
   page: number;
   size: number;
@@ -180,6 +198,7 @@ export interface GalleryImagePage {
 }
 
 export interface GalleryAdminImage extends GalleryImageCard {
+  annotationStatus: import("../utils/annotation-editor").AnnotationStatus;
   primaryCategoryId: string;
   description: string;
   sourceUrl: string;

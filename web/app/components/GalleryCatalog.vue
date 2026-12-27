@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Pagination } from "@yueli/ui/base";
 
+import { workKind } from "~/utils/work-choices";
 import { useGalleryCatalogResults } from "~/composables/useGalleryCatalogResults";
 import type { GalleryCatalogSort, GalleryCatalogState } from "~/utils/catalog";
 const route = useRoute();
@@ -57,10 +58,13 @@ const choices = computed(() => ({
   selectedFacets: selectedFacets.value,
   selectedTag: selectedTag.value,
   matchAll: state.value.matchAll,
+  included: state.value.features,
+  excluded: state.value.exclude,
+  samePerson: state.value.samePerson,
   orientation: state.value.orientation,
   minLongEdge: state.value.minLongEdge,
 }));
-const handlers = { category, facet, tag, technical };
+const handlers = { category, facet, tag, technical, feature: catalog.toggleFeature };
 
 // The reel position and display mode do not change the set of matches.
 watch(request, () => {
@@ -101,7 +105,16 @@ const sorts = [{ label:"最新收录",value:"newest" }, { label:"最早收录",v
 const sortModel = computed({get: () => state.value.sort, set: (value: string) => void catalog.setSort(value as GalleryCatalogSort)});
 const refinements = computed(() => [
   ...state.value.categories.map(value => ({key:`category:${value}`,label:directory.value.categories.find(item => item.slug === value)?.name || value,kind:"category",value})),
-  ...state.value.facets.map(value => {const [group,key]=value.split(":");const facet=directory.value.facets.find(item => item.slug === group);return {key:`facet:${value}`,label:`${facet?.name || group}：${facet?.values.find(item => item.slug === key)?.name || key}`,kind:"facet",value};}),
+  ...state.value.facets.map(value => {
+    const [group, key] = value.split(":");
+    const facet = directory.value.facets.find(item => item.slug === group);
+    const node = facet?.values.find(item => item.slug === key);
+    const label = node && group === "work" ? workKind(node) : facet?.name || group;
+    return { key: `facet:${value}`, label: `${label}：${node?.name || key}`, kind: "facet", value };
+  }),
+  ...state.value.features.map(value => ({ key: "feature:" + value, label: featureName(value), kind: "feature", value })),
+  ...state.value.exclude.map(value => ({ key: "exclude:" + value, label: "排除 " + featureName(value), kind: "exclude", value })),
+  ...(state.value.samePerson ? [{ key: "samePerson", label: "同一人物", kind: "samePerson", value: "" }] : []),
   ...(state.value.q ? [{key:"q",label:state.value.q,kind:"q",value:state.value.q}] : []),
   ...(state.value.tag ? [{key:"tag",label:`#${directory.value.tags.find(item => item.slug === state.value.tag)?.name || state.value.tag}`,kind:"tag",value:state.value.tag}] : []),
   ...(state.value.orientation ? [{key:"orientation",label:({landscape:"横图",portrait:"竖图",square:"方图"} as Record<string,string>)[state.value.orientation]!,kind:"orientation",value:state.value.orientation}] : []),
@@ -111,12 +124,19 @@ const extraFilters = computed(() => refinements.value.filter(item =>
   item.kind !== "category" || !primaryCategories.value.some(node => node.slug === item.value),
 ));
 function category(value: string) {catalog.toggleCategory(value);void catalog.apply();}
-function facet(value: string) {catalog.toggleFacet(value);void catalog.apply();}
+function featureName(key: string) {
+  return directory.value.features.find(item => item.key === key)?.name ?? key;
+}
+function facet(value: string) {
+  catalog.toggleFacet(value);
+  void catalog.apply(value.startsWith("work:") ? { grouped: selectedFacets.value.some(key => key.startsWith("work:")) || undefined } : {});
+}
 function tag(value: string) {catalog.toggleTag(value);void catalog.apply();}
 function technical(value: Partial<GalleryCatalogState>) {void catalog.apply(value);}
 function remove(item: {kind:string;value:string}) {
  if(item.kind === "category") void catalog.removeCategory(item.value);
  else if(item.kind === "facet") void catalog.removeFacet(item.value);
+ else if(item.kind === "feature" || item.kind === "exclude") void catalog.toggleFeature(item.value, item.kind === "exclude");
  else if(item.kind === "tag") void catalog.removeTag();
  else if(item.kind === "q") void catalog.removeSearch();
  else void catalog.apply({ [item.kind]: undefined });
@@ -127,6 +147,7 @@ async function save() {
  saving.value=true;saveError.value="";
  const q=state.value;
  const query = { q:q.q, categories:q.categories.join(","), facets:q.facets.join(","), tag:q.tag,
+   features: q.features.join(","), exclude: q.exclude.join(","), samePerson: q.samePerson, grouped: q.grouped,
    matchAll:Boolean(q.matchAll), orientation:q.orientation || "", minLongEdge:q.minLongEdge || 0 };
  const account = destination.value === "account";
  try {

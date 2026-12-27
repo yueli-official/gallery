@@ -170,6 +170,8 @@ onBeforeUnmount(() => { immersive.value = false; });
         <GalleryFailureNotice :feedback="failure" />
         <div v-if="failure" class="flex justify-end"><UButton label="重新载入" color="neutral" variant="outline" size="sm" :disabled="saving" @click="reload" /></div>
         <div data-image-editor-preview class="grid min-h-52 place-items-center overflow-hidden rounded-lg border border-default bg-elevated p-2"><img :src="galleryRendition(image, 'preview')" :alt="form.altText || image.title" class="max-h-[55svh] max-w-full object-contain" /></div>
+        <GalleryAnnotationEditor v-if="canUpdate && image.publicationState !== 'deleted'"
+          :ids="[imageId]" :preview="galleryRendition(image, 'preview')" />
         <UFormField label="说明" :error="fieldError('description')"><UTextarea v-model="form.description" :rows="4" class="w-full" :disabled="saving || deleting" /></UFormField>
         <UFormField label="替代文本" required :error="fieldError('altText')"><UInput v-model="form.altText" required class="w-full" :disabled="saving || deleting" /></UFormField>
         <UFormField label="来源地址" :error="fieldError('sourceUrl')"><UInput v-model="form.sourceUrl" type="url" placeholder="https://" class="w-full" :disabled="saving || deleting" /></UFormField>
@@ -181,10 +183,10 @@ onBeforeUnmount(() => { immersive.value = false; });
         <UAlert v-if="optionsError" color="error" variant="subtle" title="分类选项未能加载" :description="galleryFailureMessage(optionsError, '请重试后再修改分类或图片特征。')"><template #actions><UButton label="重试" color="neutral" variant="outline" @click="refreshOptions()" /></template></UAlert>
         <UFormField label="发布状态" :error="fieldError('publicationState')"><USelect v-model="form.publicationState" :items="publicationOptions" class="w-full" :disabled="saving || deleting || publicationOptions.length < 2" /><p class="mt-1 text-xs text-muted">公开后显示在图库中；下架后停止公开展示。</p><p v-if="image && (image.processingState !== 'ready' || !['approved', 'not_required'].includes(image.reviewState) || image.safetyState !== 'safe')" class="mt-1 text-xs text-warning">图片须处理完成并通过审核后才能公开。</p></UFormField>
         <UFormField label="主分类" required :error="fieldError('primaryCategoryId')"><USelectMenu v-model="form.primaryCategoryId" :items="categoryOptions" value-key="value" aria-label="主分类" class="w-full" :disabled="saving || deleting" /></UFormField>
-        <UFormField v-for="group in options?.facets || []" :key="group.id" :label="group.name" :error="fieldError(`facet:${group.id}`)">
+        <UFormField v-for="group in options?.facets || []" :key="group.id" :label="group.slug === 'work' ? undefined : group.name" :error="fieldError(`facet:${group.id}`)">
           <fieldset :disabled="saving || deleting">
             <GalleryFeatureChoices v-if="group.slug === 'image-features'" :nodes="group.values" :selected-ids="form.facetValueIds[group.id] || []" @select="toggleFacet(group, $event.id)" />
-            <GalleryWorkChoices v-else-if="group.slug === 'work'" :nodes="group.values" :selected-ids="form.facetValueIds[group.id] || []" @select="toggleFacet(group, $event.id)" />
+            <GalleryWorkChoices v-else-if="group.slug === 'work'" :limit="group.maxValues" :nodes="group.values" :selected-ids="form.facetValueIds[group.id] || []" @select="toggleFacet(group, $event.id)" />
             <USelectMenu v-else v-model="form.facetValueIds[group.id]" multiple :items="group.values.map(node => ({ label: classificationPath(node, group.values), value: node.id }))" value-key="value" class="w-full" placeholder="未设置" />
           </fieldset>
         </UFormField>

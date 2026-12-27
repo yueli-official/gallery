@@ -236,6 +236,7 @@ type HideImageRes struct {
 }
 
 type ListAdminImagesReq struct {
+	AnnotationStatus string `p:"annotationStatus"`
 	g.Meta           `path:"/api/v1/gallery/admin/images" method:"GET" tags:"Gallery admin" summary:"List all Gallery images for lifecycle operations"`
 	Q                string `p:"q"`
 	SortBy           string `p:"sortBy" d:"createdAt"`

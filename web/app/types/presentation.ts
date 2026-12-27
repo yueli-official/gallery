@@ -14,7 +14,7 @@ export interface GalleryAppearance {
 export interface GallerySavedFilter {
   id: string;
   name: string;
-  query: { q: string; categories: string; facets: string; tag: string; matchAll: boolean; orientation: string; minLongEdge: number };
+  query: { q: string; categories: string; facets: string; tag: string; matchAll: boolean; grouped?: boolean; features?: string; exclude?: string; samePerson?: boolean; orientation: string; minLongEdge: number };
 }
 export function createGalleryAppearance(): GalleryAppearance {
   return { sidebar: { mode: "plain", imageId: "", assetId: "", overlay: .82 }, classification: [] };

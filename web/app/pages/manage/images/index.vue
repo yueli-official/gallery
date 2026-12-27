@@ -3,6 +3,8 @@ import { createAdminFilterMetrics } from "@yueli/ui/templates";
 import { AdminPageTemplate } from "@yueli/ui/templates";
 import SortableColumn from "~/components/SortableColumn.vue";
 import { compactCollectionClasses, imageManagePageClasses } from "~/utils/compact-collection-layout";
+import { annotationStatuses, type AnnotationStatus } from "~/utils/annotation-editor";
+import { workKind } from "~/utils/work-choices";
 import { classificationPath } from "~/utils/classification-tree";
 import { galleryAdminMutationErrorMessage } from "~/utils/galleryAdminErrors";
 
@@ -48,6 +50,7 @@ type ImageView = "list" | "grid";
 interface ImageCollectionQuery {
   q: string;
   status: ImageStatus;
+  annotation: AnnotationStatus | typeof ALL;
   page: number;
   size: number;
   sortBy: ImageSortBy;
@@ -57,6 +60,7 @@ interface ImageCollectionQuery {
   view: ImageView;
 }
 const statuses = ["", "published", "draft", "hidden", "deleted"] as const;
+const annotationValues = [ALL, ...Object.keys(annotationStatuses) as AnnotationStatus[]] as const;
 const sortByValues = ["createdAt", "updatedAt", "title", "views"] as const;
 const sortOrderValues = ["asc", "desc"] as const;
 const viewValues = ["list", "grid"] as const;
@@ -64,6 +68,7 @@ const pageSizes = [12, 24, 48, 60] as const;
 const defaultQuery: ImageCollectionQuery = {
   q: "",
   status: "",
+  annotation: ALL,
   page: 1,
   size: 24,
   sortBy: "createdAt",
@@ -73,6 +78,7 @@ const defaultQuery: ImageCollectionQuery = {
   view: "list",
 };
 const counts = ref<Record<string, number>>({});
+let loadGeneration = 0;
 async function loadImages(
   nextQuery: Readonly<ImageCollectionQuery>,
   activeWorkflow: CollectionWorkflow<
@@ -81,6 +87,7 @@ async function loadImages(
     ImageCollectionQuery
   >,
 ) {
+  const generation = ++loadGeneration;
   const token = activeWorkflow.beginLoad();
   try {
     const data = await call<GalleryAdminImagePage>("/admin/images", {
@@ -91,10 +98,12 @@ async function loadImages(
         page: nextQuery.page,
         size: nextQuery.size,
         publicationState: nextQuery.status || undefined,
+        annotationStatus: nextQuery.annotation === ALL ? undefined : nextQuery.annotation,
         categoryId: nextQuery.category === ALL ? undefined : nextQuery.category,
         facetValueId: nextQuery.facet === ALL ? undefined : nextQuery.facet,
       },
     });
+    if (generation !== loadGeneration) return;
     const lastPage = Math.max(
       1,
       galleryPageCount(data) || Math.ceil(data.total / nextQuery.size),
@@ -109,6 +118,7 @@ async function loadImages(
       total: data.total || 0,
     });
   } catch {
+    if (generation !== loadGeneration) return;
     activeWorkflow.rejectLoad(token, {
       key: "gallery.images.collection.load_failed",
     });
@@ -120,6 +130,7 @@ const querySync = createVueRouterCollectionQuerySync({
   codec: createCollectionRouteQueryCodec({
     q: { kind: "string", default: defaultQuery.q, maxLength: 200 },
     status: { kind: "enum", values: statuses, default: defaultQuery.status },
+    annotation: { kind: "enum", values: annotationValues, default: defaultQuery.annotation },
     page: { kind: "positive-integer", default: defaultQuery.page },
     size: {
       kind: "positive-integer",
@@ -228,6 +239,8 @@ watch(
   },
 );
 onScopeDispose(() => {
+  // A route change can finish before a previous page request settles.
+  loadGeneration++;
   if (searchTimer) clearTimeout(searchTimer);
 });
 function submitSearch(value: string) {
@@ -257,7 +270,7 @@ const facetOptions = computed(() => [
   { label: "全部维度", value: ALL },
   ...(options.value?.facets || []).flatMap((group) =>
     group.values.map((item) => ({
-      label: `${group.name} · ${classificationPath(item, group.values)}`,
+      label: group.slug === "work" ? `${workKind(item)} · ${item.name}` : `${group.name} · ${classificationPath(item, group.values)}`,
       value: item.id,
     })),
   ),
@@ -293,6 +306,18 @@ const controls = computed<CollectionControl[]>(() => [
   },
   {
     kind: "select",
+    id: "annotation",
+    label: "标注状态",
+    defaultValue: ALL,
+    value: collectionQuery.value.annotation,
+    options: [
+      { label: "全部标注状态", value: ALL },
+      ...Object.entries(annotationStatuses).map(([value, label]) => ({ value, label })),
+    ],
+    class: "w-36",
+  },
+  {
+    kind: "select",
     id: "category",
     label: "分类",
     defaultValue: ALL,
@@ -316,12 +341,12 @@ const controls = computed<CollectionControl[]>(() => [
 ]);
 const activeFilterCount = computed(
   () =>
-    [status.value !== "", category.value !== ALL, facet.value !== ALL].filter(
+    [status.value !== "", category.value !== ALL, facet.value !== ALL, collectionQuery.value.annotation !== ALL].filter(
       Boolean,
     ).length,
 );
 function clearFilters() {
-  updateCollectionQuery({ status: "", category: ALL, facet: ALL });
+  updateCollectionQuery({ status: "", category: ALL, facet: ALL, annotation: ALL });
 }
 function changeControl(id: string, value: CollectionControlValue) {
   if (typeof value !== "string") return;
@@ -330,11 +355,15 @@ function changeControl(id: string, value: CollectionControlValue) {
     if (statuses.includes(nextStatus as ImageStatus))
       status.value = nextStatus as ImageStatus;
   }
+  if (id === "annotation") {
+    const annotation = annotationValues.find(item => item === value);
+    if (annotation) updateCollectionQuery({ annotation });
+  }
   if (id === "category") category.value = value;
   if (id === "facet") facet.value = value;
 }
 const messages: CollectionPanelMessages = {
-  searchPlaceholder: "标题、说明或替代文本",
+  searchPlaceholder: "标题、游戏、角色或特征",
   searchAction: "搜索",
   filtersAction: "筛选",
   activeFilters: (count) => `筛选（${count}）`,
@@ -400,6 +429,11 @@ const batchPending = ref(false);
 const batchCategory = ref(ALL);
 const batchReason = ref("");
 const batchResult = ref<BulkResult>();
+async function onAnnotationsCompleted(changed: number, failed: string[]) {
+  replaceSelection(failed);
+  batchResult.value = { changed, failed: failed.length };
+  await refresh();
+}
 const batchOptions = computed(() => [
   ...(canImageUpdate.value && canImagePublish.value ? [{label: "上架（公开）", value: "publish"}] : []),
   ...(canImageUpdate.value
@@ -509,7 +543,8 @@ const imageSortChoices = [
 function applyHeaderFilters(values: Record<string, CollectionControlValue>) {
   const nextStatus = values.status === ALL ? "" : String(values.status);
   if (!statuses.includes(nextStatus as ImageStatus)) return;
-  updateCollectionQuery({ status: nextStatus as ImageStatus, category: String(values.category), facet: String(values.facet) });
+  const annotation = annotationValues.find(item => item === values.annotation) ?? ALL;
+  updateCollectionQuery({ status: nextStatus as ImageStatus, category: String(values.category), facet: String(values.facet), annotation });
 }
 function applyHeaderSort(by: string, order: ImageSortOrder) {
   if (imageSortChoices.some(item => item.value === by)) updateCollectionQuery({ sortBy: by as ImageSortBy, sortOrder: order });
@@ -605,6 +640,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
       </template>
 
       <template #bulk-actions>
+        <GalleryAnnotationEditor v-if="canImageUpdate" batch :ids="selectedIds" @completed="onAnnotationsCompleted" />
         <USelect
           v-if="canBulkManage"
           v-model="batchAction"
@@ -649,7 +685,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
                 {{ image.title }}
               </p>
               <p class="mt-1 truncate text-xs text-muted">
-                {{ image.description || image.altText }}
+                {{ annotationStatuses[image.annotationStatus] }} · {{ image.description || image.altText }}
               </p>
               <p class="mt-1 truncate font-mono text-xs text-dimmed md:hidden">
                 {{ image.primaryCategory || "未分类" }} ·
@@ -769,7 +805,7 @@ function applyHeaderSort(by: string, order: ImageSortOrder) {
                 {{ image.title }}
               </p>
               <p class="mt-1 truncate text-xs leading-4 text-muted">
-                {{ image.description || image.altText }}
+                {{ annotationStatuses[image.annotationStatus] }} · {{ image.description || image.altText }}
               </p>
             </div>
             <div class="flex min-w-0 items-center justify-between gap-3">

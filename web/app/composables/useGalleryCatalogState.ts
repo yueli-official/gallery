@@ -1,3 +1,4 @@
+import { toggleFeatureSelection } from "~/utils/feature-filters";
 import type {
   GalleryCatalogSort,
   GalleryCatalogState,
@@ -62,6 +63,10 @@ export function useGalleryCatalogState() {
       q: "",
       categories: [],
       facets: [],
+      features: [],
+      exclude: [],
+      grouped: undefined,
+      samePerson: undefined,
       tag: "",
       orientation: undefined,
       minLongEdge: undefined,
@@ -80,6 +85,15 @@ export function useGalleryCatalogState() {
     selectedFacets.value = selectedFacets.value.includes(value)
       ? selectedFacets.value.filter((item) => item !== value)
       : [...selectedFacets.value, value];
+  }
+
+  function toggleFeature(key: string, excluding: boolean) {
+    const { features, exclude } = state.value;
+    const next = toggleFeatureSelection(features, exclude, key, excluding);
+    return apply({
+      ...next,
+      samePerson: next.features.length ? state.value.samePerson : undefined,
+    });
   }
 
   function setPage(page: number) {
@@ -125,7 +139,9 @@ export function useGalleryCatalogState() {
     selectedFacets.value = selectedFacets.value.filter(
       (item) => item !== value,
     );
-    return apply();
+    return apply({
+      grouped: selectedFacets.value.some(item => item.startsWith("work:")) ? state.value.grouped : undefined,
+    });
   }
 
   function removeTag() {
@@ -146,6 +162,7 @@ export function useGalleryCatalogState() {
     clear,
     toggleCategory,
     toggleFacet,
+    toggleFeature,
     toggleTag,
     setPage,
     setSort,
